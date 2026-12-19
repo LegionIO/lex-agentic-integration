@@ -21,7 +21,7 @@ module Legion
                 @binding_strength = compute_binding(signals)
                 @coherence        = compute_coherence(signals)
                 @reinforcement_count = 0
-                @created_at       = Time.now.utc
+                @created_at = Time.now.utc
               end
 
               def reinforce!

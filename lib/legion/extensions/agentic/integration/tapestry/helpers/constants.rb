@@ -26,11 +26,11 @@ module Legion
               ].freeze
 
               COMPLEXITY_LABELS = [
-                [(0.85..),     :baroque],
+                [(0.85..), :baroque],
                 [(0.65...0.85), :elaborate],
                 [(0.45...0.65), :patterned],
                 [(0.25...0.45), :plain_woven],
-                [..0.25,   :simple]
+                [..0.25, :simple]
               ].freeze
 
               def self.label_for(table, value)
