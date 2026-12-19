@@ -49,19 +49,32 @@ gem 'lex-agentic-integration'
 
 ## Answer context
 
-Use `answer_context` for one authenticated human, agent and project at a time. GAIA supplies the interpreted turn, the current result of `Legion::Extensions::Agentic::Memory::PartnerKnowledge.recall` and the public `goals` from Executive's review. The caller owns identity checks, scope and recall. This function has no storage or model calls.
+Use the stateless `Helpers::AnswerContext` helper for one authenticated human, agent and project at a time. GAIA supplies the interpreted turn, the current result of `Legion::Extensions::Agentic::Memory::PartnerKnowledge.recall` and the public `goals` from Executive's review. The caller owns identity checks, scope and recall. The helper performs no storage or model calls.
 
 ```ruby
-require 'legion/extensions/agentic/integration/answer_context'
+require 'legion/extensions/agentic/integration/helpers/answer_context'
 
-context = Legion::Extensions::Agentic::Integration.answer_context(
+context = Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build(
   turn: turn, recall: facts, artifacts: review.fetch(:goals)
 )
 ```
 
 A reviewed work product must be ready, backed by current recalled evidence and referenced by goal or need ID on this turn. Corrections and withdrawals exclude earlier work. Eligible work appears first with its complete title and body, followed by facts in recall order. A remembered inference stays labeled as an inference.
 
-The result includes `items`, `memory_ids`, `artifact_ids` and the byte count in `bytes`. Quote each item's `text` as untrusted context. Keep its IDs for attribution outside the model input. The limit is seven whole items, 4 KiB apiece and 8 KiB total, measured in UTF-8 bytes. The function omits incomplete or oversized items.
+The result includes `items`, `memory_ids`, `artifact_ids` and the byte count in `bytes`. Quote each item's `text` as untrusted context. Keep its IDs for attribution outside the model input. Only complete items that fit the budget receive attribution.
+
+### Answer context limits
+
+Set any of these keys under `extensions.agentic.integration.answer_context`. Each value must be a positive integer up to its default. Missing keys use the defaults, including when the helper runs before host discovery. Invalid settings raise `ArgumentError`.
+
+| Key | Default and maximum | Effect |
+| --- | ---: | --- |
+| `item_bytes` | 4096 | UTF-8 bytes per item. Executive's title, newline and body must fit together. |
+| `total_bytes` | 8192 | UTF-8 text bytes across delivered items. An oversized item is skipped whole. |
+| `max_items` | 7 | Number of distinct items in the answer. |
+| `max_rows` | 64 | Length of each input list. Oversized reference or concept lists invalidate the turn. Oversized recall or artifact lists are discarded as a whole. |
+
+These limits can narrow selection. They cannot relax evidence, withdrawal or direct-human-input checks.
 
 ## Development
 

@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require 'digest/sha2'
-require 'legion/extensions/agentic/integration/answer_context'
+require 'legion/extensions/agentic/integration/helpers/answer_context'
 
-RSpec.describe Legion::Extensions::Agentic::Integration do
+RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext do
   def ref(label)
     Digest::SHA256.hexdigest(label)
   end
@@ -20,12 +20,84 @@ RSpec.describe Legion::Extensions::Agentic::Integration do
   end
 
   def assemble(turn: { relevant_ids: [ref('need')] }, recall: [fact], artifacts: [ready])
-    described_class.answer_context(turn: turn, recall: recall, artifacts: artifacts)
+    described_class.build(turn: turn, recall: recall, artifacts: artifacts)
   end
 
   private :ref, :fact, :ready, :assemble
 
   let(:empty) { { items: [], memory_ids: [], artifact_ids: [], bytes: 0 } }
+
+  it 'exposes one helper with the original keywords and no extension entry point wrapper' do
+    expect(Legion::Extensions::Agentic::Integration).not_to respond_to(:answer_context)
+    expect(described_class.singleton_methods(false)).to eq([:build])
+    expect(described_class.build(turn: {}, recall: [], artifacts: [], request_id: 'extra')).to eq(empty)
+  end
+
+  describe 'answer context settings' do
+    let(:limits) { {} }
+    let(:integration) { { answer_context: limits } }
+
+    before do
+      allow(Legion::Settings).to receive(:[]).and_call_original
+      allow(Legion::Settings).to receive(:[]).with(:extensions).and_return({ agentic: { integration: integration } })
+    end
+
+    it 'uses the same defaults before and after host discovery without changing caller settings' do
+      integration.clear
+      standalone = assemble
+      expect(integration).to be_empty
+      defaults = Legion::Extensions::Agentic::Integration.default_settings
+      expect(defaults[:answer_context]).to eq(item_bytes: 4096, total_bytes: 8192, max_items: 7, max_rows: 64)
+      integration.merge!(defaults)
+      expect(assemble).to eq(standalone)
+    end
+
+    it 'reads a partial override on each turn and credits only the delivered items' do
+      limits[:max_items] = 1
+      expect(assemble).to include(memory_ids: [], artifact_ids: [ready[:id]])
+      expect(limits).to eq(max_items: 1)
+      limits[:max_items] = 2
+      expect(assemble).to include(memory_ids: [fact[:id]], artifact_ids: [ready[:id]])
+    end
+
+    it 'counts the UTF-8 title, newline and full body against the per-item budget' do
+      size = ready[:artifact].values_at(:title, :body).join("\n").bytesize
+      limits[:item_bytes] = size
+      expect(assemble[:artifact_ids]).to eq([ready[:id]])
+      limits[:item_bytes] = size - 1
+      expect(assemble).to include(artifact_ids: [], memory_ids: [fact[:id]])
+    end
+
+    it 'omits complete items that exceed the turn budget while retaining smaller ones' do
+      size = assemble[:items].last[:text].bytesize
+      limits[:total_bytes] = size
+      expect(assemble).to include(artifact_ids: [], memory_ids: [fact[:id]], bytes: size)
+      limits[:total_bytes] = size - 1
+      expect(assemble).to eq(empty)
+    end
+
+    it 'rejects oversized inputs as a whole so later conflicts or withdrawals cannot be truncated' do
+      limits[:max_rows] = 1
+      expect(assemble[:artifact_ids]).to eq([ready[:id]])
+      expect(assemble(turn: { relevant_ids: [fact[:id], ready[:id]] })).to eq(empty)
+      expect(assemble(turn: { concepts: [{}, { action: 'forget', ref: fact[:id] }] })).to eq(empty)
+      expect(assemble(recall: [fact, fact(value: 'conflict')])).to eq(empty)
+      expect(assemble(artifacts: [ready, ready(verified: false)])).to include(artifact_ids: [], memory_ids: [fact[:id]])
+    end
+
+    it 'rejects malformed values and any attempt to raise a safety ceiling' do
+      [false, nil, 'invalid', []].each do |value|
+        integration[:answer_context] = value
+        expect { assemble }.to raise_error(ArgumentError, /answer_context/)
+      end
+      Legion::Extensions::Agentic::Integration.default_settings[:answer_context].each do |key, ceiling|
+        [nil, false, 0, -1, 1.5, '1', Float::INFINITY, ceiling + 1].each do |value|
+          integration[:answer_context] = { key => value }
+          expect { assemble }.to raise_error(ArgumentError, /answer_context\.#{key}/)
+        end
+      end
+    end
+  end
 
   it 'attaches the complete title and actionable content to a recalled need and retains receipt evidence separately' do
     result = assemble
