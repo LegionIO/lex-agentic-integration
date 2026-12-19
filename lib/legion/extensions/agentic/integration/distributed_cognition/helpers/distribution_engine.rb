@@ -47,7 +47,7 @@ module Legion
 
               def find_capable(capability:)
                 @participants.values.select { |p| p.capable_of?(capability) }
-                                    .sort_by { |p| -p.reliability }
+                             .sort_by { |p| -p.reliability }
               end
 
               def by_type(participant_type:)

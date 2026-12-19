@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8] - 2026-12-18
+
+### Added
+- `Legion::Extensions::Agentic::Integration.answer_context` combines current, relevant memories with reviewed work for a single conversation turn. Only ready artifacts backed by the recalled evidence can appear.
+- Preserve multilingual text as untrusted context, keep receipt references separate, and omit partial items at the per-item and per-turn byte limits.
+- Exclude sensitive and internal turns, deleted facts and withdrawn work from answer context.
+
 ## [0.1.7] - 2026-06-01
 ### Fixed
 - Nil dereference in `PhenomenalBinding::Runners::PhenomenalBinding#register_stream` — guard against `nil` return from `engine.register_stream` when stream_type is invalid; returns `{ status: :rejected, reason: :unknown_stream_type }` instead of crashing on `.salience`

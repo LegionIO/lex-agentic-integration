@@ -5,7 +5,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 ## Overview
 
 **Gem**: `lex-agentic-integration`
-**Version**: 0.1.6
+**Version**: 0.1.8
 **Namespace**: `Legion::Extensions::Agentic::Integration`
 
 ## Sub-Modules
@@ -47,11 +47,27 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 gem 'lex-agentic-integration'
 ```
 
+## Answer context
+
+Use `answer_context` for one authenticated human, agent and project at a time. GAIA supplies the interpreted turn, the current result of `Legion::Extensions::Agentic::Memory::PartnerKnowledge.recall` and the public `goals` from Executive's review. The caller owns identity checks, scope and recall. This function has no storage or model calls.
+
+```ruby
+require 'legion/extensions/agentic/integration/answer_context'
+
+context = Legion::Extensions::Agentic::Integration.answer_context(
+  turn: turn, recall: facts, artifacts: review.fetch(:goals)
+)
+```
+
+A reviewed work product must be ready, backed by current recalled evidence and referenced by goal or need ID on this turn. Corrections and withdrawals exclude earlier work. Eligible work appears first with its complete title and body, followed by facts in recall order. A remembered inference stays labeled as an inference.
+
+The result includes `items`, `memory_ids`, `artifact_ids` and the byte count in `bytes`. Quote each item's `text` as untrusted context. Keep its IDs for attribution outside the model input. The limit is seven whole items, 4 KiB apiece and 8 KiB total, measured in UTF-8 bytes. The function omits incomplete or oversized items.
+
 ## Development
 
 ```bash
 bundle install
-bundle exec rspec        # 1446 examples, 0 failures
+bundle exec rspec
 bundle exec rubocop      # 0 offenses
 ```
 
