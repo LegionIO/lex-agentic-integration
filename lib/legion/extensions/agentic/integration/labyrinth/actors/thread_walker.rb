@@ -9,32 +9,17 @@ module Legion
         module Labyrinth
           module Actor
             class ThreadWalker < Legion::Extensions::Actors::Every
+              # The walk advances local state only. It has no task or downstream chain.
+              time 600
+              use_runner false
+              check_subtask false
+
               def runner_class
                 Legion::Extensions::Agentic::Integration::Labyrinth::Runners::CognitiveLabyrinth
               end
 
               def runner_function
                 'walk_thread'
-              end
-
-              def time
-                600
-              end
-
-              def run_now?
-                false
-              end
-
-              def use_runner?
-                false
-              end
-
-              def check_subtask?
-                false
-              end
-
-              def generate_task?
-                false
               end
             end
           end

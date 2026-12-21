@@ -2,14 +2,14 @@
 
 require 'securerandom'
 
-require_relative 'labyrinth/version'
-require_relative 'labyrinth/helpers/constants'
-require_relative 'labyrinth/helpers/node'
-require_relative 'labyrinth/helpers/labyrinth'
-require_relative 'labyrinth/helpers/labyrinth_engine'
-require_relative 'labyrinth/runners/cognitive_labyrinth'
-require_relative 'labyrinth/actors/thread_walker'
-require_relative 'labyrinth/client'
+require 'legion/extensions/agentic/integration/labyrinth/version'
+require 'legion/extensions/agentic/integration/labyrinth/helpers/constants'
+require 'legion/extensions/agentic/integration/labyrinth/helpers/node'
+require 'legion/extensions/agentic/integration/labyrinth/helpers/labyrinth'
+require 'legion/extensions/agentic/integration/labyrinth/helpers/labyrinth_engine'
+require 'legion/extensions/agentic/integration/labyrinth/runners/cognitive_labyrinth'
+require 'legion/extensions/agentic/integration/labyrinth/actors/thread_walker'
+require 'legion/extensions/agentic/integration/labyrinth/client'
 
 module Legion
   module Extensions

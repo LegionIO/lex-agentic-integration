@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require 'legion/settings'
-require 'legion/settings/helper'
-require 'legion/settings/deep_merge'
 require 'legion/extensions/agentic/integration/settings'
 
 module Legion
@@ -18,13 +15,17 @@ module Legion
             FACT_KINDS = %w[preference interest need opportunity].freeze
             WORK_KINDS = %w[need opportunity].freeze
             RETIRED = %w[correct forget reject resolved cancelled unhelpful].freeze
-            EXCLUDED = %i[quoted forwarded document attachment attachments incognito sensitive internal
+            EXCLUDED = %i[quoted forwarded document attachment attachments incognito sensitive internal withdrawal
                           replay replayed tool_call_id tool_result generated system_generated].freeze
 
             module_function
 
             def build(turn:, recall:, artifacts:, **)
-              limits = context_limits
+              integration = settings
+              raise ArgumentError, 'agentic.integration must be a hash' unless integration.is_a?(Hash)
+
+              limits = integration[:answer_context].dup
+              validate_limits!(limits: limits)
               return pack(candidates: [], limits: limits) unless direct_turn?(turn: turn)
 
               references = turn.fetch(:relevant_ids, [])
@@ -42,23 +43,15 @@ module Legion
               pack(candidates: work + facts, limits: limits)
             end
 
-            # GAIA may call this helper before host discovery installs defaults.
-            # Use one non-mutating snapshot for the entire turn.
-            def context_limits
-              defaults = Legion::Extensions::Agentic::Integration.default_settings
-              configured = settings
-              raise ArgumentError, 'agentic.integration must be a hash' unless configured.is_a?(Hash)
-
-              limits = Legion::Settings::DeepMerge.merge_defaults(defaults: defaults, settings: configured)[:answer_context]
+            def validate_limits!(limits:)
               raise ArgumentError, 'answer_context must be a hash' unless limits.is_a?(Hash)
 
-              defaults[:answer_context].each do |key, ceiling|
+              Legion::Extensions::Agentic::Integration::ANSWER_CONTEXT_CEILINGS.each do |key, ceiling|
                 value = limits[key]
                 next if value.is_a?(Integer) && value.between?(1, ceiling)
 
                 raise ArgumentError, "answer_context.#{key} must be an integer between 1 and #{ceiling}"
               end
-              limits.freeze
             end
 
             def ready_items(artifacts:, facts:, references:, retired:, limits:)
@@ -80,7 +73,8 @@ module Legion
 
             def direct_turn?(turn:)
               turn.is_a?(Hash) && %w[user human].include?(turn.fetch(:role, :user).to_s) &&
-                turn.fetch(:source_type, :human_direct).to_s == 'human_direct' && turn.values_at(*EXCLUDED).none?
+                turn.fetch(:source_type, :human_direct).to_s == 'human_direct' &&
+                turn.fetch(:content_type, :text).to_s == 'text' && turn.values_at(*EXCLUDED).none?
             end
 
             def bounded?(values:, limits:)
@@ -162,7 +156,7 @@ module Legion
               result
             end
 
-            private_class_method :context_limits, :ready_items, :direct_turn?, :bounded?, :unique_rows, :identifier?, :evidence?, :text?,
+            private_class_method :validate_limits!, :ready_items, :direct_turn?, :bounded?, :unique_rows, :identifier?, :evidence?, :text?,
                                  :fact_item, :artifact_item, :current_evidence?, :pack
           end
         end

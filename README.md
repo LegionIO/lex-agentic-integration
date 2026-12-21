@@ -34,12 +34,14 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 
 | Actor | Interval | What It Does |
 |-------|----------|--------------|
-| `GlobalWorkspace::Actors::Competition` | interval | Runs workspace competition cycle — selects winner for global broadcast |
+| `GlobalWorkspace::Actor::Competition` | Every 2s | Selects the winner for global broadcast |
 | `Integration::Actor::Decay` | Every 120s | Decays stale cross-domain integration representations |
 | `Labyrinth::Actor::ThreadWalker` | Every 600s | Advances one unfinished labyrinth by one step. Stays idle when no path is available. |
-| `Map::Actors::Decay` | interval | Decays cognitive map node strength |
+| `Map::Actor::Decay` | Every 60s | Decays cognitive map node strength |
 | `PhenomenalBinding::Actor::Decay` | Every 120s | Decays phenomenal binding units |
 | `Synthesis::Actor::Decay` | Every 300s | Decays inactive synthesis streams |
+
+ThreadWalker and Phenomenal Binding decay operate on the host runner's local state. They wait for the first interval and run without creating tasks or triggering downstream work. Each client keeps its own state. The host omits `walk_thread` from generated HTTP routes. To advance a specific labyrinth, call `follow_thread` with its `labyrinth_id`.
 
 ## Installation
 
@@ -59,13 +61,25 @@ context = Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build
 )
 ```
 
-A reviewed work product must be ready, backed by current recalled evidence and referenced by goal or need ID on this turn. Corrections and withdrawals exclude earlier work. Eligible work appears first with its complete title and body, followed by facts in recall order. A remembered inference stays labeled as an inference.
+Only direct human text turns qualify. Withdrawals, attachments, sensitive or incognito turns and replays return no context. A reviewed work product must be ready, backed by current recalled evidence and referenced by goal or need ID on this turn. Corrections exclude earlier work. Eligible work appears first with its complete title and body, followed by facts in recall order. A remembered inference stays labeled as an inference.
 
 The result includes `items`, `memory_ids`, `artifact_ids` and the byte count in `bytes`. Quote each item's `text` as untrusted context. Keep its IDs for attribution outside the model input. Only complete items that fit the budget receive attribution.
 
 ### Answer context limits
 
-Set any of these keys under `extensions.agentic.integration.answer_context`. Each value must be a positive integer up to its default. Missing keys use the defaults, including when the helper runs before host discovery. Invalid settings raise `ArgumentError`.
+Set any of these keys under `extensions.agentic.integration.answer_context`. Each value must be a positive integer up to its default. The helper registers its defaults with Legion Settings before host discovery. Each turn reads the current limits, including partial file overrides, reloads and request overlays. Invalid settings raise `ArgumentError`.
+
+For example, this configuration allows three complete items per answer and keeps the default byte limits.
+
+```json
+{
+  "extensions": {
+    "agentic": {
+      "integration": { "answer_context": { "max_items": 3 } }
+    }
+  }
+}
+```
 
 | Key | Default and maximum | Effect |
 | --- | ---: | --- |
@@ -80,8 +94,9 @@ These limits can narrow selection. They cannot relax evidence, withdrawal or dir
 
 ```bash
 bundle install
-bundle exec rspec
-bundle exec rubocop      # 0 offenses
+mkdir -p tmp
+bundle exec rspec --format json --out tmp/rspec_results.json --format progress --out tmp/rspec_progress.txt
+bundle exec rubocop -A
 ```
 
 ## License

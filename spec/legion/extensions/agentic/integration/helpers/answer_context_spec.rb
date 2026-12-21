@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'digest/sha2'
+require 'tempfile'
 require 'legion/extensions/agentic/integration/helpers/answer_context'
 
 RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext do
@@ -37,9 +38,8 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext 
     let(:limits) { {} }
     let(:integration) { { answer_context: limits } }
 
-    before do
-      allow(Legion::Settings).to receive(:[]).and_call_original
-      allow(Legion::Settings).to receive(:[]).with(:extensions).and_return({ agentic: { integration: integration } })
+    around do |example|
+      Legion::Settings.with_overlay(extensions: { agentic: { integration: integration } }) { example.run }
     end
 
     it 'uses the same defaults before and after host discovery without changing caller settings' do
@@ -48,8 +48,43 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext 
       expect(integration).to be_empty
       defaults = Legion::Extensions::Agentic::Integration.default_settings
       expect(defaults[:answer_context]).to eq(item_bytes: 4096, total_bytes: 8192, max_items: 7, max_rows: 64)
+      expect(Legion::Settings.get.merged_modules[:extensions][:agentic][:integration]).to eq(defaults)
+      expect(described_class.settings[:answer_context]).to eq(defaults[:answer_context])
       integration.merge!(defaults)
       expect(assemble).to eq(standalone)
+    end
+
+    it 'keeps active limits independent across concurrent requests and sibling extensions' do
+      results = [1, 2].map do |count|
+        Thread.new do
+          overrides = { integration: { answer_context: { max_items: count } }, memory: { answer_context: { max_items: 0 } } }
+          Legion::Settings.with_overlay(extensions: { agentic: overrides }) do
+            Thread.pass
+            assemble[:items].length
+          end
+        end
+      end
+      expect(results.map(&:value)).to eq([1, 2])
+      expect(described_class.settings[:answer_context][:max_items]).to eq(7)
+    end
+
+    it 'replays the registered limits after partial file overrides change on reload' do
+      original = Legion::Settings.get
+      Tempfile.create('integration-settings') do |file|
+        loader = Legion::Settings::Loader.new
+        File.write(file.path, Legion::JSON.dump({ extensions: { agentic: { integration: { answer_context: { max_items: 1 } } } } }))
+        loader.load_file(file.path)
+        loader.load_module_settings(original.merged_modules)
+        Legion::Settings.loader = loader
+        expect(assemble).to include(memory_ids: [], artifact_ids: [ready[:id]])
+
+        File.write(file.path, Legion::JSON.dump({ extensions: { agentic: { integration: { answer_context: { max_rows: 1 } } } } }))
+        Legion::Settings.reload!
+        expect(assemble).to include(memory_ids: [fact[:id]], artifact_ids: [ready[:id]])
+        expect(assemble(recall: [fact, fact])).to eq(empty)
+      end
+    ensure
+      Legion::Settings.loader = original
     end
 
     it 'reads a partial override on each turn and credits only the delivered items' do
@@ -87,6 +122,9 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext 
 
     it 'rejects malformed values and any attempt to raise a safety ceiling' do
       [false, nil, 'invalid', []].each do |value|
+        Legion::Settings.with_overlay(extensions: { agentic: { integration: value } }) do
+          expect { assemble }.to raise_error(ArgumentError, /agentic\.integration/)
+        end
         integration[:answer_context] = value
         expect { assemble }.to raise_error(ArgumentError, /answer_context/)
       end
@@ -187,6 +225,14 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext 
     end
     expect(assemble(recall: nil)).to eq(empty)
     expect(assemble(recall: [nil, [], {}, fact(id: 'invalid'), fact(evidence_ids: ['not-an-id'])])).to eq(empty)
+  end
+
+  it 'withholds both facts and ready work for withdrawals and non-text input' do
+    direct = { role: :human, source_type: :human_direct, content_type: :text, relevant_ids: [fact[:id]] }
+    expect(assemble(turn: direct.merge(withdrawal: true))).to eq(empty)
+    expect(assemble(turn: direct.merge(content_type: :attachment))).to eq(empty)
+    expect(assemble(turn: direct.merge(content_type: 'document'))).to eq(empty)
+    expect(assemble(turn: direct.merge(content_type: 'text', withdrawal: false))).to eq(assemble)
   end
 
   it 'rejects malformed encodings, control characters, blanks and oversized artifacts without partial text' do

@@ -11,6 +11,17 @@ require 'legion/transport/helper'
 
 module Legion
   module Extensions
+    module Definitions
+      def definition(name, **metadata)
+        @definitions ||= {}
+        @definitions[name] = metadata
+      end
+
+      def definition_for(name)
+        @definitions.fetch(name)
+      end
+    end
+
     module Helpers
       module Lex
         include Legion::Logging::Helper
@@ -25,11 +36,23 @@ module Legion
 
     module Actors
       class Every
-        include Helpers::Lex
+        include Legion::Extensions::Helpers::Lex
+
+        def self.time(seconds)
+          define_method(:time) { seconds }
+        end
+
+        def self.use_runner(enabled)
+          define_method(:use_runner?) { enabled }
+        end
+
+        def self.check_subtask(enabled)
+          define_method(:check_subtask?) { enabled }
+        end
       end
 
       class Once
-        include Helpers::Lex
+        include Legion::Extensions::Helpers::Lex
       end
     end
   end

@@ -7,13 +7,13 @@ module Legion
         module PhenomenalBinding
           module Runners
             module PhenomenalBinding
-              ENGINE_INIT_LOCK = Mutex.new
+              include Legion::Extensions::Helpers::Lex
+
+              ENGINE_INIT_LOCK = Mutex.new.freeze
               private_constant :ENGINE_INIT_LOCK
 
-              include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
-                                                          Legion::Extensions::Helpers.const_defined?(:Lex, false)
-
-              def register_stream(stream_type:, content:, salience: Helpers::Constants::DEFAULT_SALIENCE,
+              def register_stream(stream_type:, content:,
+                                  salience: Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::Constants::DEFAULT_SALIENCE,
                                   domain: nil, **)
                 stream = engine.register_stream(
                   stream_type: stream_type,
@@ -38,6 +38,8 @@ module Legion
                   binding_type:     binding_type,
                   attention_weight: attention_weight
                 )
+                return { success: false, status: :rejected, reason: :unknown_binding_type, binding_type: binding_type } unless result
+
                 log.debug("[phenomenal_binding] create_binding: type=#{binding_type} " \
                           "streams=#{result.stream_count} coherence=#{result.coherence.round(2)}")
                 { status: :bound, binding: result.to_h }

@@ -3,8 +3,12 @@
 ## [0.1.8] - 2026-12-18
 
 ### Fixed
+- Register answer limits with Legion Settings once, so partial configuration, reloads and per-request overrides use the same defaults before and after host discovery.
+- Omit all recalled text and work on withdrawal and non-text turns, including direct calls to the answer helper.
 - Let the hosted Phenomenal Binding runner retain its own engine so scheduled decay reaches registered bindings.
-- Have ThreadWalker advance one unfinished labyrinth with an available path. An empty scheduler tick stays idle. Explicit `follow_thread` calls still require an ID.
+- Reject unknown binding types without trying to read a missing binding.
+- Have ThreadWalker advance one unfinished labyrinth with an available path. An empty scheduler tick stays idle. Exclude `walk_thread` from generated HTTP routes. Explicit `follow_thread` calls still require an ID.
+- Use the actor DSL for both local timers and report invalid labyrinth operations through the framework exception handler.
 
 ### Added
 - `Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build` combines current, relevant memories with reviewed work for a single conversation turn. Only ready artifacts backed by the recalled evidence can appear.

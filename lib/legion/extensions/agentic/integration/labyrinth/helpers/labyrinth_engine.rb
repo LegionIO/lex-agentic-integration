@@ -11,32 +11,35 @@ module Legion
 
               attr_reader :labyrinths
 
-              def initialize
+              def initialize(**)
                 @labyrinths = {}
               end
 
-              def create_labyrinth(name:, domain: nil, labyrinth_id: nil)
-                raise ArgumentError, "max labyrinths (#{Constants::MAX_LABYRINTHS}) reached" if @labyrinths.size >= Constants::MAX_LABYRINTHS
+              def create_labyrinth(name:, domain: nil, labyrinth_id: nil, **)
+                limit = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::MAX_LABYRINTHS
+                raise ArgumentError, "max labyrinths (#{limit}) reached" if @labyrinths.size >= limit
 
                 id = labyrinth_id || SecureRandom.uuid
-                labyrinth = Labyrinth.new(labyrinth_id: id, name: name, domain: domain)
+                labyrinth = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Labyrinth.new(labyrinth_id: id, name: name, domain: domain)
                 @labyrinths[id] = labyrinth
                 log.debug("[cognitive_labyrinth] created labyrinth id=#{id[0..7]} name=#{name}")
                 labyrinth
               end
 
-              def add_node_to(labyrinth_id:, node_type:, content: nil, danger_level: nil, node_id: nil)
+              def add_node_to(labyrinth_id:, node_type:, content: nil, danger_level: nil, node_id: nil, **)
                 labyrinth = fetch_labyrinth!(labyrinth_id)
                 id        = node_id || SecureRandom.uuid
                 level     = (danger_level || default_danger_for(node_type)).clamp(0.0, 1.0)
 
-                node = Node.new(node_id: id, node_type: node_type, content: content, danger_level: level)
+                node = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Node.new(
+                  node_id: id, node_type: node_type, content: content, danger_level: level
+                )
                 labyrinth.add_node(node)
                 log.debug("[cognitive_labyrinth] added node #{id[0..7]} type=#{node_type} to labyrinth #{labyrinth_id[0..7]}")
                 node
               end
 
-              def connect_nodes(labyrinth_id:, from_id:, to_id:, bidirectional: true)
+              def connect_nodes(labyrinth_id:, from_id:, to_id:, bidirectional: true, **)
                 labyrinth  = fetch_labyrinth!(labyrinth_id)
                 from_node  = fetch_node!(labyrinth, from_id)
                 to_node    = fetch_node!(labyrinth, to_id)
@@ -178,11 +181,14 @@ module Legion
               end
 
               def default_danger_for(node_type)
-                node_type == :minotaur_lair ? Constants::MINOTAUR_DANGER_LEVEL : Constants::DEFAULT_DANGER_LEVEL
+                return Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::MINOTAUR_DANGER_LEVEL if node_type == :minotaur_lair
+
+                Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::DEFAULT_DANGER_LEVEL
               end
 
               def danger_label_for(level)
-                Constants::DANGER_LABELS.find { |range, _| range.cover?(level) }&.last || :lethal
+                labels = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::DANGER_LABELS
+                labels.find { |range, _| range.cover?(level) }&.last || :lethal
               end
             end
           end
