@@ -1,31 +1,33 @@
 # frozen_string_literal: true
 
 RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::Constants do
-  describe 'capacity constants' do
-    it 'defines MAX_STREAMS' do
-      expect(described_class::MAX_STREAMS).to eq(100)
+  let(:defaults) { Legion::Extensions::Agentic::Integration.default_settings[:phenomenal_binding] }
+
+  describe 'capacity defaults' do
+    it 'allows 100 streams' do
+      expect(defaults[:max_streams]).to eq(100)
     end
 
-    it 'defines MAX_BINDINGS' do
-      expect(described_class::MAX_BINDINGS).to eq(200)
+    it 'allows 200 bindings' do
+      expect(defaults[:max_bindings]).to eq(200)
     end
   end
 
-  describe 'coherence constants' do
-    it 'defines COHERENCE_THRESHOLD' do
-      expect(described_class::COHERENCE_THRESHOLD).to eq(0.6)
+  describe 'coherence defaults' do
+    it 'sets the coherence threshold' do
+      expect(defaults[:coherence_threshold]).to eq(0.6)
     end
 
-    it 'defines BINDING_DECAY' do
-      expect(described_class::BINDING_DECAY).to eq(0.03)
+    it 'sets the decay amount' do
+      expect(defaults[:binding_decay]).to eq(0.03)
     end
 
-    it 'defines BINDING_BOOST' do
-      expect(described_class::BINDING_BOOST).to eq(0.08)
+    it 'sets the reinforcement amount' do
+      expect(defaults[:binding_boost]).to eq(0.08)
     end
 
-    it 'defines DEFAULT_SALIENCE' do
-      expect(described_class::DEFAULT_SALIENCE).to eq(0.5)
+    it 'sets the stream salience' do
+      expect(defaults[:default_salience]).to eq(0.5)
     end
   end
 

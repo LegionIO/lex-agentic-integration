@@ -38,10 +38,6 @@ module Legion
       class Every
         include Legion::Extensions::Helpers::Lex
 
-        def self.time(seconds)
-          define_method(:time) { seconds }
-        end
-
         def self.use_runner(enabled)
           define_method(:use_runner?) { enabled }
         end

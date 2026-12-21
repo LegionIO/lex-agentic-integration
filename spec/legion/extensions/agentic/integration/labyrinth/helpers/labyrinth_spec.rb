@@ -47,8 +47,8 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Lab
       expect { labyrinth.add_node('not a node') }.to raise_error(ArgumentError, /must be a/)
     end
 
-    it 'raises ArgumentError when MAX_NODES exceeded' do
-      max = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::MAX_NODES
+    it 'raises ArgumentError when the configured node limit is exceeded' do
+      max = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:max_nodes]
       max.times { |i| labyrinth.add_node(make_node("n#{i}", :corridor)) }
       expect { labyrinth.add_node(make_node('overflow', :corridor)) }.to raise_error(ArgumentError, /max nodes/)
     end

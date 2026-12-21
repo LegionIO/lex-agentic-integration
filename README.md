@@ -32,7 +32,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 
 ## Actors
 
-| Actor | Interval | What It Does |
+| Actor | Default interval | What It Does |
 |-------|----------|--------------|
 | `GlobalWorkspace::Actor::Competition` | Every 2s | Selects the winner for global broadcast |
 | `Integration::Actor::Decay` | Every 120s | Decays stale cross-domain integration representations |
@@ -89,6 +89,52 @@ For example, this configuration allows three complete items per answer and keeps
 | `max_rows` | 64 | Length of each input list. Oversized reference or concept lists invalidate the turn. Oversized recall or artifact lists are discarded as a whole. |
 
 These limits can narrow selection. They cannot relax evidence, withdrawal or direct-human-input checks.
+
+## Labyrinth and Phenomenal Binding settings
+
+Set only the keys you want to change under `extensions.agentic.integration`. For example, this configuration creates one-way paths by default and pauses binding decay while keeping the timer active.
+
+```json
+{
+  "extensions": {
+    "agentic": {
+      "integration": {
+        "labyrinth": { "bidirectional": false },
+        "phenomenal_binding": { "binding_decay": 0 }
+      }
+    }
+  }
+}
+```
+
+Explicit method arguments take precedence over creation defaults. Existing nodes, streams and bindings retain their assigned values. Operations read current limits, weights and thresholds. Timer intervals must be positive and take effect when the host starts the actor.
+
+| Key under `labyrinth` | Default | Effect |
+| --- | ---: | --- |
+| `max_labyrinths` | 20 | Maximum labyrinths per engine. Zero prevents creation. |
+| `max_nodes` | 200 | Maximum nodes per labyrinth. Lowering either limit keeps existing entries. |
+| `bidirectional` | true | Connect both directions unless the caller specifies otherwise. |
+| `default_danger_level` | 0.0 | Initial danger for ordinary nodes. |
+| `minotaur_danger_level` | 0.9 | Initial danger for a lair. Entering a lair always counts as an encounter. |
+| `danger_threshold` | 0.5 | Minimum danger for a warning on other nodes. |
+| `complexity_weights.dead_end` | 0.3 | Contribution of a dead end to average complexity. |
+| `complexity_weights.junction` | 0.2 | Contribution of a junction. |
+| `complexity_weights.minotaur_lair` | 0.5 | Contribution of a lair. |
+| `thread_walker_interval_seconds` | 600 | Seconds between attempts to advance one path. |
+
+| Key under `phenomenal_binding` | Default | Effect |
+| --- | ---: | --- |
+| `max_streams` | 100 | Positive stream capacity. The next insertion evicts the oldest entries as needed. |
+| `max_bindings` | 200 | Positive binding capacity with the same eviction rule. |
+| `default_salience` | 0.5 | Initial stream salience and minimum for `salient?`. |
+| `freshness_window_seconds` | 30 | Maximum stream age for `fresh?`. |
+| `default_attention_weight` | 0.5 | Initial attention weight for selecting a unified experience. |
+| `coherence_threshold` | 0.6 | Minimum coherence for selection and retention during pruning. |
+| `binding_boost` | 0.08 | Coherence gained per reinforcement. |
+| `binding_decay` | 0.03 | Coherence lost per decay. |
+| `decay_interval_seconds` | 120 | Seconds between scheduled decay calls. |
+
+Use scores, thresholds, weights and adjustments between zero and one. Labels describe fixed score bands.
 
 ## Development
 

@@ -11,6 +11,8 @@
 - Use the actor DSL for both local timers and report invalid labyrinth operations through the framework exception handler.
 
 ### Added
+- Configure labyrinth capacities, connection direction, danger, complexity weights and the walker interval under `extensions.agentic.integration.labyrinth`.
+- Configure stream and binding retention, salience, attention, freshness, coherence, reinforcement and decay under `extensions.agentic.integration.phenomenal_binding`. Reduced retention limits take effect on the next insertion.
 - `Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build` combines current, relevant memories with reviewed work for a single conversation turn. Only ready artifacts backed by the recalled evidence can appear.
 - Allow lower per-item, per-turn, item-count and input-row limits under `extensions.agentic.integration.answer_context`. Require `legion-settings` 1.4.5 or later for nested settings and standalone defaults.
 - Preserve multilingual text as untrusted context, keep receipt references separate, and omit partial items at the per-item and per-turn byte limits.

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'legion/extensions/agentic/integration/settings'
+
 module Legion
   module Extensions
     module Agentic
@@ -13,7 +15,7 @@ module Legion
               private_constant :ENGINE_INIT_LOCK
 
               def register_stream(stream_type:, content:,
-                                  salience: Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::Constants::DEFAULT_SALIENCE,
+                                  salience: Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:default_salience],
                                   domain: nil, **)
                 stream = engine.register_stream(
                   stream_type: stream_type,
@@ -32,7 +34,8 @@ module Legion
                 end
               end
 
-              def create_binding(stream_ids:, binding_type:, attention_weight: 0.5, **)
+              def create_binding(stream_ids:, binding_type:,
+                                 attention_weight: Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:default_attention_weight], **)
                 result = engine.create_binding(
                   stream_ids:       stream_ids,
                   binding_type:     binding_type,

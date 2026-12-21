@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants do
+  let(:defaults) { Legion::Extensions::Agentic::Integration.default_settings[:labyrinth] }
+
   describe 'NODE_TYPES' do
     it 'includes all expected node types' do
       expected = %i[corridor junction dead_end entrance exit minotaur_lair]
@@ -12,17 +14,17 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Con
     end
   end
 
-  describe 'MAX_LABYRINTHS' do
+  describe 'the default labyrinth limit' do
     it 'is a positive integer' do
-      expect(described_class::MAX_LABYRINTHS).to be_a(Integer)
-      expect(described_class::MAX_LABYRINTHS).to be_positive
+      expect(defaults[:max_labyrinths]).to be_a(Integer)
+      expect(defaults[:max_labyrinths]).to eq(20)
     end
   end
 
-  describe 'MAX_NODES' do
+  describe 'the default node limit' do
     it 'is a positive integer' do
-      expect(described_class::MAX_NODES).to be_a(Integer)
-      expect(described_class::MAX_NODES).to be_positive
+      expect(defaults[:max_nodes]).to be_a(Integer)
+      expect(defaults[:max_nodes]).to eq(200)
     end
   end
 
@@ -64,9 +66,10 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Con
     end
   end
 
-  describe 'MINOTAUR_DANGER_LEVEL' do
-    it 'is >= 0.5' do
-      expect(described_class::MINOTAUR_DANGER_LEVEL).to be >= 0.5
+  describe 'the default minotaur danger level' do
+    it 'is at least as high as the default warning threshold' do
+      expect(defaults[:minotaur_danger_level]).to eq(0.9)
+      expect(defaults[:minotaur_danger_level]).to be >= defaults[:danger_threshold]
     end
   end
 end

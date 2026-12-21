@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'legion/extensions/agentic/integration/labyrinth/helpers/routes'
+require 'legion/extensions/agentic/integration/settings'
 
 module Legion
   module Extensions
@@ -41,7 +42,8 @@ module Legion
                 { success: false, error: e.message }
               end
 
-              def connect_nodes(labyrinth_id:, from_id:, to_id:, bidirectional: true, engine: nil, **)
+              def connect_nodes(labyrinth_id:, from_id:, to_id:,
+                                bidirectional: Legion::Extensions::Agentic::Integration.settings[:labyrinth][:bidirectional], engine: nil, **)
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 
                 resolve_engine(engine).connect_nodes(
