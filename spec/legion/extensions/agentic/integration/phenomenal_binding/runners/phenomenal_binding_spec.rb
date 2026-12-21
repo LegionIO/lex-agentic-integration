@@ -3,6 +3,17 @@
 require 'legion/extensions/agentic/integration/phenomenal_binding/client'
 
 RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Runners::PhenomenalBinding do
+  it 'decays the same bindings on a runner host with no client constructor' do
+    actor = Legion::Extensions::Agentic::Integration::PhenomenalBinding::Actor::Decay.allocate
+    host = Object.new.extend(actor.runner_class)
+    stream = host.register_stream(stream_type: :perception, content: 'tone')
+    binding = host.create_binding(stream_ids: [stream.dig(:stream, :id)], binding_type: :perceptual)
+    expect(host.public_send(actor.runner_function)).to eq(status: :decayed)
+    after = host.binding_by_type(binding_type: :perceptual)[:bindings].first
+    expect(after[:coherence]).to be < binding.dig(:binding, :coherence)
+    expect(client.engine_stats[:binding_count]).to eq(0)
+  end
+
   let(:client) { Legion::Extensions::Agentic::Integration::PhenomenalBinding::Client.new }
 
   describe '#register_stream' do

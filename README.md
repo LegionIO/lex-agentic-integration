@@ -36,7 +36,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 |-------|----------|--------------|
 | `GlobalWorkspace::Actors::Competition` | interval | Runs workspace competition cycle — selects winner for global broadcast |
 | `Integration::Actor::Decay` | Every 120s | Decays stale cross-domain integration representations |
-| `Labyrinth::Actors::ThreadWalker` | interval | Advances thread walker through labyrinth |
+| `Labyrinth::Actor::ThreadWalker` | Every 600s | Advances one unfinished labyrinth by one step. Stays idle when no path is available. |
 | `Map::Actors::Decay` | interval | Decays cognitive map node strength |
 | `PhenomenalBinding::Actor::Decay` | Every 120s | Decays phenomenal binding units |
 | `Synthesis::Actor::Decay` | Every 300s | Decays inactive synthesis streams |

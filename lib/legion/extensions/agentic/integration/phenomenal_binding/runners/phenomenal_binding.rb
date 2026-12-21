@@ -7,6 +7,9 @@ module Legion
         module PhenomenalBinding
           module Runners
             module PhenomenalBinding
+              ENGINE_INIT_LOCK = Mutex.new
+              private_constant :ENGINE_INIT_LOCK
+
               include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
                                                           Legion::Extensions::Helpers.const_defined?(:Lex, false)
 
@@ -106,6 +109,14 @@ module Legion
 
               def engine_stats(**)
                 engine.to_h
+              end
+
+              private
+
+              def engine(**)
+                @engine || ENGINE_INIT_LOCK.synchronize do
+                  @engine ||= Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::BindingEngine.new
+                end
               end
             end
           end

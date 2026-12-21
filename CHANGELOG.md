@@ -2,6 +2,10 @@
 
 ## [0.1.8] - 2026-12-18
 
+### Fixed
+- Let the hosted Phenomenal Binding runner retain its own engine so scheduled decay reaches registered bindings.
+- Have ThreadWalker advance one unfinished labyrinth with an available path. An empty scheduler tick stays idle. Explicit `follow_thread` calls still require an ID.
+
 ### Added
 - `Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build` combines current, relevant memories with reviewed work for a single conversation turn. Only ready artifacts backed by the recalled evidence can appear.
 - Allow lower per-item, per-turn, item-count and input-row limits under `extensions.agentic.integration.answer_context`. Require `legion-settings` 1.4.5 or later for nested settings and standalone defaults.

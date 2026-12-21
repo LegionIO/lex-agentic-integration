@@ -131,6 +131,37 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Runners::Cog
     end
   end
 
+  describe 'the scheduled thread walker' do
+    let(:actor) { Legion::Extensions::Agentic::Integration::Labyrinth::Actor::ThreadWalker.allocate }
+
+    it 'is idle when there are no paths and does not invent a labyrinth' do
+      expect(actor.runner_class).to eq(described_class)
+      expect(runner_host.public_send(actor.runner_function)).to include(success: true, status: :idle)
+      expect(runner_host.list_labyrinths[:count]).to eq(0)
+    end
+
+    it 'advances one walkable path, skipping exhausted and solved labyrinths' do
+      %w[empty exhausted solved current later].each do |id|
+        runner_host.create_labyrinth(name: id, labyrinth_id: id)
+        next if id == 'empty'
+
+        runner_host.add_node(labyrinth_id: id, node_type: :entrance, node_id: 'start')
+        next if id == 'exhausted'
+
+        runner_host.add_node(labyrinth_id: id, node_type: :exit, node_id: 'end')
+        runner_host.connect_nodes(labyrinth_id: id, from_id: 'start', to_id: 'end')
+      end
+      runner_host.follow_thread(labyrinth_id: 'solved')
+      runner_host.add_node(labyrinth_id: 'solved', node_type: :corridor, node_id: 'past-exit')
+      runner_host.connect_nodes(labyrinth_id: 'solved', from_id: 'end', to_id: 'past-exit')
+
+      expect(runner_host.public_send(actor.runner_function)).to include(success: true, labyrinth_id: 'current', solved: true)
+      expect(runner_host.labyrinth_report(labyrinth_id: 'later')[:current_node_id]).to eq('start')
+      expect(runner_host.public_send(actor.runner_function)).to include(labyrinth_id: 'later')
+      expect(runner_host.public_send(actor.runner_function)).to include(status: :idle)
+    end
+  end
+
   describe '#follow_thread' do
     before do
       runner_host.add_node(labyrinth_id: lab_id, node_type: :entrance, node_id: 'entrance', engine: engine)

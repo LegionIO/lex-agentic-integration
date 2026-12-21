@@ -78,6 +78,20 @@ module Legion
                 end
               end
 
+              def walk_thread(**)
+                candidates = @labyrinths.values
+                candidates.each do |labyrinth|
+                  next if labyrinth.solved?
+
+                  node = labyrinth.follow_thread
+                  next unless node
+
+                  return { success: true, status: :advanced, labyrinth_id: labyrinth.labyrinth_id,
+                           node_id: node.node_id, solved: labyrinth.solved? }
+                end
+                { success: true, status: :idle }
+              end
+
               def follow_thread(labyrinth_id:, **)
                 labyrinth = fetch_labyrinth!(labyrinth_id)
                 node      = labyrinth.follow_thread

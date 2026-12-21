@@ -65,6 +65,24 @@ module Legion
                 { success: false, error: e.message }
               end
 
+              if Legion::Extensions.const_defined?(:Definitions, false)
+                extend Legion::Extensions::Definitions
+
+                definition :walk_thread,
+                           desc:             'Advance one unfinished labyrinth by one available step.',
+                           remote_invocable: false,
+                           mcp_exposed:      false,
+                           inputs:           {},
+                           outputs:          {
+                             success: { type: :boolean }, status: { type: :symbol },
+                             labyrinth_id: { type: :string }, node_id: { type: :string }, solved: { type: :boolean }
+                           }
+              end
+
+              def walk_thread(**)
+                labyrinth_engine.walk_thread
+              end
+
               def follow_thread(labyrinth_id:, engine: nil, **)
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 

@@ -14,7 +14,7 @@ module Legion
               end
 
               def runner_function
-                'follow_thread'
+                'walk_thread'
               end
 
               def time
