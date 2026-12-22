@@ -23,6 +23,7 @@ module Legion
                 log.debug("[cognitive_tapestry] spin_thread: type=#{thread_type} domain=#{domain}")
                 { success: true, thread: t.to_h }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :spin_thread)
                 { success: false, error: e.message }
               end
 
@@ -33,15 +34,20 @@ module Legion
                 log.debug("[cognitive_tapestry] create_tapestry: name=#{name} pattern=#{pattern}")
                 { success: true, tapestry: tap.to_h(threads_arr) }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :create_tapestry)
                 { success: false, error: e.message }
               end
 
               def weave(thread_id:, tapestry_id:, engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 eng = resolve_engine(engine)
                 eng.weave(thread_id: thread_id, tapestry_id: tapestry_id)
                 log.debug("[cognitive_tapestry] weave: thread_id=#{thread_id[0..7]} tapestry_id=#{tapestry_id[0..7]}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.info("thread woven tapestry=#{tapestry_id} duration_ms=#{elapsed}")
                 { success: true }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :weave)
                 { success: false, error: e.message }
               end
 

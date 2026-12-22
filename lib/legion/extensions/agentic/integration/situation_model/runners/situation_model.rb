@@ -26,7 +26,7 @@ module Legion
                 }
                 event = engine.add_event_to_model(model_id: model_id, content: content, dimension_values: dim_values)
                 unless event
-                  log.debug("[situation_model] add_event: model_id=#{model_id} not found")
+                  log.warn("[situation_model] add_event: model_id=#{model_id} not found")
                   return { success: false, error: 'model not found' }
                 end
 
@@ -73,9 +73,12 @@ module Legion
               end
 
               def update_situation_models(**)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 engine.decay_all
                 pruned = engine.prune_collapsed
-                log.debug("[situation_model] update: decay_all pruned=#{pruned.size}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.debug("[situation_model] update: decay_all pruned=#{pruned.size} duration_ms=#{elapsed}")
+                log.info("update_situation_models pruned=#{pruned.size} duration_ms=#{elapsed}") if pruned.any?
                 { success: true, pruned_count: pruned.size }
               end
 

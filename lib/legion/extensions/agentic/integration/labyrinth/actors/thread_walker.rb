@@ -17,9 +17,11 @@ module Legion
               def time(**)
                 interval = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:thread_walker_interval_seconds]
                 unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
+                  log.warn("labyrinth walk_thread invalid interval_seconds=#{interval}")
                   raise ArgumentError, 'thread_walker_interval_seconds must be positive'
                 end
 
+                log.debug { "labyrinth walk_thread interval_seconds=#{interval}" }
                 interval
               end
 

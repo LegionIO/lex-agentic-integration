@@ -14,6 +14,15 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Runners::Cog
     result[:labyrinth_id]
   end
 
+  it 'reports an idle walker at debug level without claiming a path advanced' do
+    logger = runner_host.log
+    expect(logger).to receive(:debug) do |&message|
+      expect(message.call).to match(/walk_thread idle reason=no_available_path duration_ms=\d+/)
+    end
+    expect(logger).not_to receive(:info)
+    expect(runner_host.walk_thread).to eq(success: true, status: :idle)
+  end
+
   describe '#create_labyrinth' do
     it 'returns success: true with labyrinth_id' do
       result = runner_host.create_labyrinth(name: 'My Maze', engine: engine)

@@ -5,7 +5,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 ## Overview
 
 **Gem**: `lex-agentic-integration`
-**Version**: 0.1.8
+**Version**: 0.1.9
 **Namespace**: `Legion::Extensions::Agentic::Integration`
 
 ## Sub-Modules
@@ -48,6 +48,10 @@ ThreadWalker and Phenomenal Binding decay operate on the host runner's local sta
 ```ruby
 gem 'lex-agentic-integration'
 ```
+
+## Logging
+
+Legion Logging records the number of facts and work products selected for an answer, the byte count and elapsed time in `duration_ms`. Enable debug logging to inspect candidate counts, idle timer cycles and selection decisions. If an answer context warning reports an invalid list, check the input shapes and the configured `max_rows` limit. Runner argument errors use the native exception handler.
 
 ## Answer context
 

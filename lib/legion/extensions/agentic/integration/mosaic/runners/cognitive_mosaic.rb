@@ -19,6 +19,7 @@ module Legion
                 log.debug("[cognitive_mosaic] create_tessera: material=#{material} domain=#{domain}")
                 { success: true, tessera: t.to_h }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :create_tessera)
                 { success: false, error: e.message }
               end
 
@@ -30,15 +31,20 @@ module Legion
                 log.debug("[cognitive_mosaic] create_mosaic: name=#{name} pattern=#{pattern_category}")
                 { success: true, mosaic: m.to_h }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :create_mosaic)
                 { success: false, error: e.message }
               end
 
               def place_tessera(tessera_id:, mosaic_id:, engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 eng = resolve_engine(engine)
                 eng.place_tessera(tessera_id: tessera_id, mosaic_id: mosaic_id)
                 log.debug("[cognitive_mosaic] place_tessera: tessera=#{tessera_id[0..7]} mosaic=#{mosaic_id[0..7]}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.info("placed tessera=#{tessera_id} mosaic=#{mosaic_id} duration_ms=#{elapsed}")
                 { success: true }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :place_tessera)
                 { success: false, error: e.message }
               end
 

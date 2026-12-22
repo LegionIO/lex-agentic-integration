@@ -40,8 +40,10 @@ module Legion
               end
 
               def find_path(from:, to:, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 result = map_store.shortest_path(from: from, to: to)
-                log.debug("[cognitive_map] find_path from=#{from} to=#{to} found=#{result[:found]}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.debug("[cognitive_map] find_path from=#{from} to=#{to} found=#{result[:found]} duration_ms=#{elapsed}")
                 result.merge(success: result[:found])
               end
 
@@ -70,8 +72,10 @@ module Legion
               end
 
               def update_cognitive_map(**)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 result = map_store.decay_all
-                log.debug("[cognitive_map] decay_cycle decayed=#{result[:decayed]} pruned=#{result[:pruned]}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.debug("[cognitive_map] decay_cycle decayed=#{result[:decayed]} pruned=#{result[:pruned]} duration_ms=#{elapsed}")
                 { success: true, decayed: result[:decayed], pruned: result[:pruned] }
               end
 

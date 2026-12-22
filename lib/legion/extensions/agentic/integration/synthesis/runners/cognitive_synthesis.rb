@@ -26,15 +26,27 @@ module Legion
               end
 
               def synthesize(engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 target = engine || synthesis_engine
                 log.debug('[cognitive_synthesis] runner synthesize')
-                target.synthesize!
+                result = target.synthesize!
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.debug { "synthesize success=#{result[:success]} reason=#{result[:error]} duration_ms=#{elapsed}" }
+                result
               end
 
               def decay_streams(engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 target = engine || synthesis_engine
                 log.debug('[cognitive_synthesis] runner decay_streams')
-                target.decay_all!
+                result = target.decay_all!
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                if result[:streams_removed].positive?
+                  log.info("decay_streams removed=#{result[:streams_removed]} remaining=#{result[:streams_remaining]} duration_ms=#{elapsed}")
+                else
+                  log.debug { "decay_streams removed=0 duration_ms=#{elapsed}" }
+                end
+                result
               end
 
               def check_conflict(stream_id_a:, stream_id_b:, engine: nil, **)

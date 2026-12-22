@@ -14,6 +14,7 @@ module Legion
               end
 
               def runner_function
+                log.debug { "synthesis selected decay_streams interval_seconds=#{time}" }
                 'decay_streams'
               end
 

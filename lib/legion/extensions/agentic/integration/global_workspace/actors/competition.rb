@@ -14,6 +14,7 @@ module Legion
               end
 
               def runner_function
+                log.debug { "global_workspace selected update_global_workspace interval_seconds=#{time}" }
                 'update_global_workspace'
               end
 

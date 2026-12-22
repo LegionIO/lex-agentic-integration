@@ -14,6 +14,7 @@ module Legion
               end
 
               def runner_function
+                log.debug { "map selected update_cognitive_map interval_seconds=#{time}" }
                 'update_cognitive_map'
               end
 

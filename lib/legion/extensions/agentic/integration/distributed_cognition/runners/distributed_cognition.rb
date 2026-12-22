@@ -12,8 +12,9 @@ module Legion
 
               def register_cognitive_participant(name:, participant_type:, domain:, capabilities: [], **)
                 unless Helpers::Constants::PARTICIPANT_TYPES.include?(participant_type)
+                  log.warn("register_cognitive_participant rejected type=#{participant_type}")
                   return { success: false, error: :invalid_participant_type,
-                           valid_types: Helpers::Constants::PARTICIPANT_TYPES }
+                             valid_types: Helpers::Constants::PARTICIPANT_TYPES }
                 end
 
                 result = engine.register_participant(
@@ -21,6 +22,7 @@ module Legion
                   domain: domain, capabilities: capabilities
                 )
 
+                log.debug { "register_cognitive_participant type=#{participant_type} accepted=#{result.is_a?(Helpers::Participant)}" }
                 return result unless result.is_a?(Helpers::Participant)
 
                 log.debug("[distributed_cognition] registered #{name} " \
@@ -54,11 +56,13 @@ module Legion
               end
 
               def distribution_assessment(**)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 score = engine.distribution_score
                 label = engine.distribution_label
                 balance = engine.cognitive_load_balance
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
                 log.debug('[distributed_cognition] distribution ' \
-                          "score=#{score.round(3)} label=#{label}")
+                          "score=#{score.round(3)} label=#{label} duration_ms=#{elapsed}")
                 { success: true, distribution_score: score, distribution_label: label,
                   load_balance: balance }
               end
@@ -80,9 +84,12 @@ module Legion
               end
 
               def update_distributed_cognition(**)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 engine.decay_all
                 pruned = engine.prune_failing
-                log.debug("[distributed_cognition] decay+prune pruned=#{pruned}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.debug("[distributed_cognition] decay+prune pruned=#{pruned} duration_ms=#{elapsed}")
+                log.info("update_distributed_cognition pruned=#{pruned} duration_ms=#{elapsed}") if pruned.positive?
                 { success: true, pruned: pruned }
               end
 

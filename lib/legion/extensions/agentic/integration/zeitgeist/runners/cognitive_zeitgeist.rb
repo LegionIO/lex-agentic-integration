@@ -25,11 +25,13 @@ module Legion
               end
 
               def zeitgeist_report(engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 eng    = engine || default_engine
                 report = eng.zeitgeist_report
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
                 log.debug("[cognitive_zeitgeist] report signals=#{report[:signal_count]} " \
                           "mood=#{report[:mood_label]} convergence=#{report[:convergence_label]} " \
-                          "momentum=#{report[:momentum_label]}")
+                          "momentum=#{report[:momentum_label]} duration_ms=#{elapsed}")
                 { success: true }.merge(report)
               end
 
@@ -48,6 +50,7 @@ module Legion
                 alert = eng.divergence_alert?
                 log.debug("[cognitive_zeitgeist] convergence value=#{conv.round(2)} label=#{label} " \
                           "alert=#{alert}")
+                log.info("cognitive_convergence diverging score=#{conv.round(2)} label=#{label}") if alert
                 { success: true, convergence: conv, convergence_label: label, divergence_alert: alert }
               end
 

@@ -14,6 +14,7 @@ module Legion
               end
 
               def runner_function
+                log.debug { "integration selected decay interval_seconds=#{time}" }
                 'decay'
               end
 
