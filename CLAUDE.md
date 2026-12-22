@@ -15,5 +15,6 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 
 ## Key Implementation Notes
 
-- `Integration::Tapestry::Helpers::LoomEngine` uses `Helpers::Thread` (not `Tapestry::Helpers::Thread`) to reference the `Thread` value-object class. This avoids constant lookup shadowing since `Tapestry` resolves to `Helpers::Tapestry` within the `Helpers` namespace.
-- `Labyrinth::Actors::ThreadWalker` was fixed in the audit remediation — it no longer calls a non-existent method and correctly delegates to `walk_thread`.
+- `Legion::Extensions::Agentic::Integration::Tapestry::Helpers::ThreadStrand` represents a thread on the loom.
+- `Legion::Extensions::Agentic::Integration::Labyrinth::Actor::ThreadWalker` delegates to `walk_thread`. Explicit `follow_thread` calls require a labyrinth ID.
+- `Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build` reads `extensions.agentic.integration.answer_context` through the native settings helper. The settings file registers defaults for GAIA before host discovery.

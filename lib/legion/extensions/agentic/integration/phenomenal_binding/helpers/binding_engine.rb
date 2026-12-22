@@ -1,5 +1,10 @@
 # frozen_string_literal: true
 
+require 'legion/extensions/agentic/integration/settings'
+require 'legion/extensions/agentic/integration/phenomenal_binding/helpers/constants'
+require 'legion/extensions/agentic/integration/phenomenal_binding/helpers/stream'
+require 'legion/extensions/agentic/integration/phenomenal_binding/helpers/binding_unit'
+
 module Legion
   module Extensions
     module Agentic
@@ -7,44 +12,50 @@ module Legion
         module PhenomenalBinding
           module Helpers
             class BindingEngine
-              include Constants
-
-              def initialize
+              def initialize(**)
                 @streams  = {}
                 @bindings = {}
               end
 
-              def register_stream(stream_type:, content:, salience: DEFAULT_SALIENCE, domain: nil)
-                return nil unless STREAM_TYPES.include?(stream_type)
+              def register_stream(stream_type:, content:, salience: Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:default_salience],
+                                  domain: nil, **)
+                return nil unless Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::Constants::STREAM_TYPES.include?(stream_type)
 
-                prune_streams_if_full
-                stream = Stream.new(
+                limit = Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:max_streams]
+                raise ArgumentError, 'max_streams must be a positive integer' unless limit.is_a?(Integer) && limit.positive?
+
+                stream = Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::Stream.new(
                   stream_type: stream_type,
                   content:     content,
                   salience:    salience,
                   domain:      domain
                 )
+                (@streams.size - limit + 1).times { @streams.shift }
                 @streams[stream.id] = stream
                 stream
               end
 
-              def create_binding(stream_ids:, binding_type:, attention_weight: 0.5)
-                return nil unless BINDING_TYPES.include?(binding_type)
+              def create_binding(stream_ids:, binding_type:,
+                                 attention_weight: Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:default_attention_weight], **)
+                return nil unless Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::Constants::BINDING_TYPES.include?(binding_type)
 
-                prune_bindings_if_full
+                limit = Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:max_bindings]
+                raise ArgumentError, 'max_bindings must be a positive integer' unless limit.is_a?(Integer) && limit.positive?
+
                 valid_ids   = stream_ids.select { |id| @streams.key?(id) }
                 coherence   = compute_initial_coherence(valid_ids)
-                binding     = BindingUnit.new(
+                binding     = Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::BindingUnit.new(
                   stream_ids:       valid_ids,
                   binding_type:     binding_type,
                   coherence:        coherence,
                   attention_weight: attention_weight
                 )
+                (@bindings.size - limit + 1).times { @bindings.shift }
                 @bindings[binding.id] = binding
                 binding
               end
 
-              def reinforce_binding(binding_id:)
+              def reinforce_binding(binding_id:, **)
                 binding = @bindings[binding_id]
                 return { status: :not_found, binding_id: binding_id } unless binding
 
@@ -52,7 +63,7 @@ module Legion
                 { status: :reinforced, binding_id: binding_id, coherence: binding.coherence }
               end
 
-              def dissolve_binding(binding_id:)
+              def dissolve_binding(binding_id:, **)
                 return { status: :not_found, binding_id: binding_id } unless @bindings.key?(binding_id)
 
                 @bindings.delete(binding_id)
@@ -73,11 +84,11 @@ module Legion
                 (unbound_streams.size.to_f / total).round(10)
               end
 
-              def binding_by_type(binding_type:)
+              def binding_by_type(binding_type:, **)
                 @bindings.values.select { |b| b.binding_type == binding_type }
               end
 
-              def streams_for_binding(binding_id:)
+              def streams_for_binding(binding_id:, **)
                 binding = @bindings[binding_id]
                 return [] unless binding
 
@@ -132,24 +143,10 @@ module Legion
               end
 
               def coherence_distribution
-                Constants::COHERENCE_LABELS.to_h do |_range, label|
+                Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::Constants::COHERENCE_LABELS.to_h do |_range, label|
                   count = @bindings.values.count { |b| b.coherence_label == label }
                   [label, count]
                 end
-              end
-
-              def prune_streams_if_full
-                return if @streams.size < MAX_STREAMS
-
-                oldest = @streams.values.min_by(&:created_at)
-                @streams.delete(oldest.id) if oldest
-              end
-
-              def prune_bindings_if_full
-                return if @bindings.size < MAX_BINDINGS
-
-                oldest = @bindings.values.min_by(&:created_at)
-                @bindings.delete(oldest.id) if oldest
               end
             end
           end

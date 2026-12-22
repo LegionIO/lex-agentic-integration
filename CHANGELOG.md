@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.8] - 2026-12-18
+
+### Fixed
+- Register answer limits with Legion Settings once, so partial configuration, reloads and per-request overrides use the same defaults before and after host discovery.
+- Omit all recalled text and work on withdrawal and non-text turns, including direct calls to the answer helper.
+- Let the hosted Phenomenal Binding runner retain its own engine so scheduled decay reaches registered bindings.
+- Reject unknown binding types without trying to read a missing binding.
+- Have ThreadWalker advance one unfinished labyrinth with an available path. An empty scheduler tick stays idle. Exclude `walk_thread` from generated HTTP routes. Explicit `follow_thread` calls still require an ID.
+- Use the actor DSL for both local timers and report invalid labyrinth operations through the framework exception handler.
+
+### Added
+- Configure labyrinth capacities, connection direction, danger, complexity weights and the walker interval under `extensions.agentic.integration.labyrinth`.
+- Configure stream and binding retention, salience, attention, freshness, coherence, reinforcement and decay under `extensions.agentic.integration.phenomenal_binding`. Reduced retention limits take effect on the next insertion.
+- `Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build` combines current, relevant memories with reviewed work for a single conversation turn. Only ready artifacts backed by the recalled evidence can appear.
+- Allow lower per-item, per-turn, item-count and input-row limits under `extensions.agentic.integration.answer_context`. Require `legion-settings` 1.4.5 or later for nested settings and standalone defaults.
+- Preserve multilingual text as untrusted context, keep receipt references separate, and omit partial items at the per-item and per-turn byte limits.
+- Exclude sensitive and internal turns, deleted facts and withdrawn work from answer context.
+
 ## [0.1.7] - 2026-06-01
 ### Fixed
 - Nil dereference in `PhenomenalBinding::Runners::PhenomenalBinding#register_stream` — guard against `nil` return from `engine.register_stream` when stream_type is invalid; returns `{ status: :rejected, reason: :unknown_stream_type }` instead of crashing on `.salience`

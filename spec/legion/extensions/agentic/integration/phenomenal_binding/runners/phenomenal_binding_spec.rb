@@ -3,6 +3,20 @@
 require 'legion/extensions/agentic/integration/phenomenal_binding/client'
 
 RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Runners::PhenomenalBinding do
+  it 'decays the same bindings on a runner host with no client constructor' do
+    actor = Legion::Extensions::Agentic::Integration::PhenomenalBinding::Actor::Decay.allocate
+    expect(actor.time).to eq(120)
+    expect(actor.use_runner?).to be(false)
+    expect(actor.check_subtask?).to be(false)
+    host = Object.new.extend(actor.runner_class)
+    stream = host.register_stream(stream_type: :perception, content: 'tone')
+    binding = host.create_binding(stream_ids: [stream.dig(:stream, :id)], binding_type: :perceptual)
+    expect(host.public_send(actor.runner_function)).to eq(status: :decayed)
+    after = host.binding_by_type(binding_type: :perceptual)[:bindings].first
+    expect(after[:coherence]).to be < binding.dig(:binding, :coherence)
+    expect(client.engine_stats[:binding_count]).to eq(0)
+  end
+
   let(:client) { Legion::Extensions::Agentic::Integration::PhenomenalBinding::Client.new }
 
   describe '#register_stream' do
@@ -29,6 +43,13 @@ RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Runn
   end
 
   describe '#create_binding' do
+    it 'rejects an unknown binding type without adding a binding to the hosted engine' do
+      host = Object.new.extend(described_class)
+      result = host.create_binding(stream_ids: [], binding_type: :unknown)
+      expect(result).to include(success: false, status: :rejected, reason: :unknown_binding_type, binding_type: :unknown)
+      expect(host.engine_stats[:binding_count]).to eq(0)
+    end
+
     it 'returns a bound status' do
       s = client.register_stream(stream_type: :perception, content: 'a')
       result = client.create_binding(stream_ids: [s[:stream][:id]], binding_type: :perceptual)

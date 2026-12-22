@@ -23,9 +23,11 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Runners::Cog
     end
 
     it 'returns success: false when name is empty' do
+      allow(runner_host).to receive(:handle_exception).and_call_original
       result = runner_host.create_labyrinth(name: '', engine: engine)
       expect(result[:success]).to be(false)
       expect(result[:error]).to be_a(String)
+      expect(runner_host).to have_received(:handle_exception).with(an_instance_of(ArgumentError), level: :warn, operation: :create_labyrinth)
     end
 
     it 'returns success: false when name is nil' do
@@ -128,6 +130,48 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Runners::Cog
     it 'returns success: false when labyrinth_id is nil' do
       result = runner_host.backtrack(labyrinth_id: nil, engine: engine)
       expect(result[:success]).to be(false)
+    end
+  end
+
+  describe 'the scheduled thread walker' do
+    let(:actor) { Legion::Extensions::Agentic::Integration::Labyrinth::Actor::ThreadWalker.allocate }
+
+    it 'dispatches a local operation with no required arguments or downstream work' do
+      expect(actor.time).to eq(600)
+      expect(actor.use_runner?).to be(false)
+      expect(actor.check_subtask?).to be(false)
+      expect(described_class.definition_for(actor.runner_function.to_sym)).to include(inputs: {}, mcp_exposed: false, remote_invocable: false)
+      expect(described_class.skip_routes).to eq([:walk_thread])
+      expect(described_class.methods(false)).not_to include(:skip_routes)
+      expect(runner_host.public_send(actor.runner_function, task_id: 'extra')).to include(success: true, status: :idle)
+      expect { runner_host.follow_thread }.to raise_error(ArgumentError, /labyrinth_id/)
+    end
+
+    it 'is idle when there are no paths and does not invent a labyrinth' do
+      expect(actor.runner_class).to eq(described_class)
+      expect(runner_host.public_send(actor.runner_function)).to include(success: true, status: :idle)
+      expect(runner_host.list_labyrinths[:count]).to eq(0)
+    end
+
+    it 'advances one walkable path, skipping exhausted and solved labyrinths' do
+      %w[empty exhausted solved current later].each do |id|
+        runner_host.create_labyrinth(name: id, labyrinth_id: id)
+        next if id == 'empty'
+
+        runner_host.add_node(labyrinth_id: id, node_type: :entrance, node_id: 'start')
+        next if id == 'exhausted'
+
+        runner_host.add_node(labyrinth_id: id, node_type: :exit, node_id: 'end')
+        runner_host.connect_nodes(labyrinth_id: id, from_id: 'start', to_id: 'end')
+      end
+      runner_host.follow_thread(labyrinth_id: 'solved')
+      runner_host.add_node(labyrinth_id: 'solved', node_type: :corridor, node_id: 'past-exit')
+      runner_host.connect_nodes(labyrinth_id: 'solved', from_id: 'end', to_id: 'past-exit')
+
+      expect(runner_host.public_send(actor.runner_function)).to include(success: true, labyrinth_id: 'current', solved: true)
+      expect(runner_host.labyrinth_report(labyrinth_id: 'later')[:current_node_id]).to eq('start')
+      expect(runner_host.public_send(actor.runner_function)).to include(labyrinth_id: 'later')
+      expect(runner_host.public_send(actor.runner_function)).to include(status: :idle)
     end
   end
 

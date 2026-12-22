@@ -74,7 +74,7 @@ RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Help
   end
 
   describe '#reinforce!' do
-    it 'increases coherence by BINDING_BOOST' do
+    it 'increases coherence by the default boost' do
       initial = binding.coherence
       binding.reinforce!
       expect(binding.coherence).to be_within(0.001).of(initial + 0.08)
@@ -88,7 +88,7 @@ RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Help
   end
 
   describe '#decay!' do
-    it 'decreases coherence by BINDING_DECAY' do
+    it 'decreases coherence by the default decay' do
       initial = binding.coherence
       binding.decay!
       expect(binding.coherence).to be_within(0.001).of(initial - 0.03)
@@ -102,7 +102,7 @@ RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Help
   end
 
   describe '#coherent?' do
-    it 'returns true when coherence >= COHERENCE_THRESHOLD' do
+    it 'returns true when coherence meets the threshold' do
       b = described_class.new(stream_ids: [], binding_type: :temporal, coherence: 0.7)
       expect(b.coherent?).to be true
     end

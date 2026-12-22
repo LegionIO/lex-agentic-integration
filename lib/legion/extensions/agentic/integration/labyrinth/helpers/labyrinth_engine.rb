@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+require 'securerandom'
+require 'legion/extensions/agentic/integration/settings'
+require 'legion/extensions/agentic/integration/labyrinth/helpers/labyrinth'
+
 module Legion
   module Extensions
     module Agentic
@@ -11,32 +15,38 @@ module Legion
 
               attr_reader :labyrinths
 
-              def initialize
+              def initialize(**)
                 @labyrinths = {}
               end
 
-              def create_labyrinth(name:, domain: nil, labyrinth_id: nil)
-                raise ArgumentError, "max labyrinths (#{Constants::MAX_LABYRINTHS}) reached" if @labyrinths.size >= Constants::MAX_LABYRINTHS
+              def create_labyrinth(name:, domain: nil, labyrinth_id: nil, **)
+                limit = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:max_labyrinths]
+                raise ArgumentError, 'max_labyrinths must be a nonnegative integer' unless limit.is_a?(Integer) && limit >= 0
+                raise ArgumentError, "max labyrinths (#{limit}) reached" if @labyrinths.size >= limit
 
                 id = labyrinth_id || SecureRandom.uuid
-                labyrinth = Labyrinth.new(labyrinth_id: id, name: name, domain: domain)
+                labyrinth = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Labyrinth.new(labyrinth_id: id, name: name, domain: domain)
                 @labyrinths[id] = labyrinth
                 log.debug("[cognitive_labyrinth] created labyrinth id=#{id[0..7]} name=#{name}")
                 labyrinth
               end
 
-              def add_node_to(labyrinth_id:, node_type:, content: nil, danger_level: nil, node_id: nil)
+              def add_node_to(labyrinth_id:, node_type:, content: nil, danger_level: nil, node_id: nil, **)
                 labyrinth = fetch_labyrinth!(labyrinth_id)
                 id        = node_id || SecureRandom.uuid
-                level     = (danger_level || default_danger_for(node_type)).clamp(0.0, 1.0)
 
-                node = Node.new(node_id: id, node_type: node_type, content: content, danger_level: level)
+                node = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Node.new(
+                  node_id: id, node_type: node_type, content: content, danger_level: danger_level
+                )
                 labyrinth.add_node(node)
                 log.debug("[cognitive_labyrinth] added node #{id[0..7]} type=#{node_type} to labyrinth #{labyrinth_id[0..7]}")
                 node
               end
 
-              def connect_nodes(labyrinth_id:, from_id:, to_id:, bidirectional: true)
+              def connect_nodes(labyrinth_id:, from_id:, to_id:,
+                                bidirectional: Legion::Extensions::Agentic::Integration.settings[:labyrinth][:bidirectional], **)
+                raise ArgumentError, 'bidirectional must be a boolean' unless [true, false].include?(bidirectional)
+
                 labyrinth  = fetch_labyrinth!(labyrinth_id)
                 from_node  = fetch_node!(labyrinth, from_id)
                 to_node    = fetch_node!(labyrinth, to_id)
@@ -76,6 +86,20 @@ module Legion
                   log.debug('[cognitive_labyrinth] backtrack failed: no breadcrumbs')
                   { success: false, reason: :no_breadcrumbs }
                 end
+              end
+
+              def walk_thread(**)
+                candidates = @labyrinths.values
+                candidates.each do |labyrinth|
+                  next if labyrinth.solved?
+
+                  node = labyrinth.follow_thread
+                  next unless node
+
+                  return { success: true, status: :advanced, labyrinth_id: labyrinth.labyrinth_id,
+                           node_id: node.node_id, solved: labyrinth.solved? }
+                end
+                { success: true, status: :idle }
               end
 
               def follow_thread(labyrinth_id:, **)
@@ -163,12 +187,9 @@ module Legion
                 end
               end
 
-              def default_danger_for(node_type)
-                node_type == :minotaur_lair ? Constants::MINOTAUR_DANGER_LEVEL : Constants::DEFAULT_DANGER_LEVEL
-              end
-
               def danger_label_for(level)
-                Constants::DANGER_LABELS.find { |range, _| range.cover?(level) }&.last || :lethal
+                labels = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::DANGER_LABELS
+                labels.find { |range, _| range.cover?(level) }&.last || :lethal
               end
             end
           end

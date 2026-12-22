@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'legion/extensions/agentic/integration/settings'
+
 module Legion
   module Extensions
     module Agentic
@@ -7,10 +9,13 @@ module Legion
         module PhenomenalBinding
           module Runners
             module PhenomenalBinding
-              include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
-                                                          Legion::Extensions::Helpers.const_defined?(:Lex, false)
+              include Legion::Extensions::Helpers::Lex
 
-              def register_stream(stream_type:, content:, salience: Helpers::Constants::DEFAULT_SALIENCE,
+              ENGINE_INIT_LOCK = Mutex.new.freeze
+              private_constant :ENGINE_INIT_LOCK
+
+              def register_stream(stream_type:, content:,
+                                  salience: Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:default_salience],
                                   domain: nil, **)
                 stream = engine.register_stream(
                   stream_type: stream_type,
@@ -29,12 +34,15 @@ module Legion
                 end
               end
 
-              def create_binding(stream_ids:, binding_type:, attention_weight: 0.5, **)
+              def create_binding(stream_ids:, binding_type:,
+                                 attention_weight: Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:default_attention_weight], **)
                 result = engine.create_binding(
                   stream_ids:       stream_ids,
                   binding_type:     binding_type,
                   attention_weight: attention_weight
                 )
+                return { success: false, status: :rejected, reason: :unknown_binding_type, binding_type: binding_type } unless result
+
                 log.debug("[phenomenal_binding] create_binding: type=#{binding_type} " \
                           "streams=#{result.stream_count} coherence=#{result.coherence.round(2)}")
                 { status: :bound, binding: result.to_h }
@@ -106,6 +114,14 @@ module Legion
 
               def engine_stats(**)
                 engine.to_h
+              end
+
+              private
+
+              def engine(**)
+                @engine || ENGINE_INIT_LOCK.synchronize do
+                  @engine ||= Legion::Extensions::Agentic::Integration::PhenomenalBinding::Helpers::BindingEngine.new
+                end
               end
             end
           end

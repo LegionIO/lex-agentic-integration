@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'legion/extensions/actors/every'
+require 'legion/extensions/agentic/integration/settings'
 
 module Legion
   module Extensions
@@ -9,32 +10,25 @@ module Legion
         module Labyrinth
           module Actor
             class ThreadWalker < Legion::Extensions::Actors::Every
+              # The walk advances local state only. It has no task or downstream chain.
+              use_runner false
+              check_subtask false
+
+              def time(**)
+                interval = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:thread_walker_interval_seconds]
+                unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
+                  raise ArgumentError, 'thread_walker_interval_seconds must be positive'
+                end
+
+                interval
+              end
+
               def runner_class
                 Legion::Extensions::Agentic::Integration::Labyrinth::Runners::CognitiveLabyrinth
               end
 
               def runner_function
-                'follow_thread'
-              end
-
-              def time
-                600
-              end
-
-              def run_now?
-                false
-              end
-
-              def use_runner?
-                false
-              end
-
-              def check_subtask?
-                false
-              end
-
-              def generate_task?
-                false
+                'walk_thread'
               end
             end
           end

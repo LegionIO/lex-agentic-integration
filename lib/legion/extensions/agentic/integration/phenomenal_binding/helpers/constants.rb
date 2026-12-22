@@ -7,14 +7,6 @@ module Legion
         module PhenomenalBinding
           module Helpers
             module Constants
-              MAX_STREAMS   = 100
-              MAX_BINDINGS  = 200
-
-              COHERENCE_THRESHOLD = 0.6
-              BINDING_DECAY       = 0.03
-              BINDING_BOOST       = 0.08
-              DEFAULT_SALIENCE    = 0.5
-
               BINDING_TYPES = %i[perceptual conceptual temporal narrative emotional].freeze
 
               COHERENCE_LABELS = {

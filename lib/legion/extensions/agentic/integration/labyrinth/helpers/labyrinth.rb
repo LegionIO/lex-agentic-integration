@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'legion/extensions/agentic/integration/settings'
+require 'legion/extensions/agentic/integration/labyrinth/helpers/node'
+
 module Legion
   module Extensions
     module Agentic
@@ -10,7 +13,7 @@ module Legion
               attr_reader :labyrinth_id, :name, :domain, :nodes, :breadcrumbs, :current_node_id
               attr_accessor :solved
 
-              def initialize(labyrinth_id:, name:, domain: nil)
+              def initialize(labyrinth_id:, name:, domain: nil, **)
                 @labyrinth_id   = labyrinth_id
                 @name           = name
                 @domain         = domain
@@ -21,8 +24,12 @@ module Legion
               end
 
               def add_node(node)
-                raise ArgumentError, "nodes must be a #{Node}" unless node.is_a?(Node)
-                raise ArgumentError, "max nodes (#{Constants::MAX_NODES}) reached" if @nodes.size >= Constants::MAX_NODES
+                node_class = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Node
+                raise ArgumentError, "nodes must be a #{node_class}" unless node.is_a?(node_class)
+
+                limit = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:max_nodes]
+                raise ArgumentError, 'max_nodes must be a nonnegative integer' unless limit.is_a?(Integer) && limit >= 0
+                raise ArgumentError, "max nodes (#{limit}) reached" if @nodes.size >= limit
 
                 @nodes[node.node_id] = node
                 @current_node_id ||= node.node_id if node.node_type == :entrance
@@ -107,13 +114,20 @@ module Legion
                 junction_count  = @nodes.values.count(&:junction?)
                 minotaur_count  = @nodes.values.count { |n| n.node_type == :minotaur_lair }
 
-                raw = ((dead_end_count * 0.3) + (junction_count * 0.2) + (minotaur_count * 0.5)) / @nodes.size.to_f
+                weights = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:complexity_weights]
+                unless weights.is_a?(Hash) && weights.values_at(:dead_end, :junction, :minotaur_lair).all? { |weight| (0..1).cover?(weight) }
+                  raise ArgumentError, 'complexity_weights must be numbers between 0 and 1'
+                end
+
+                raw = ((dead_end_count * weights[:dead_end]) + (junction_count * weights[:junction]) +
+                       (minotaur_count * weights[:minotaur_lair])) / @nodes.size.to_f
                 raw.clamp(0.0, 1.0).round(10)
               end
 
               def complexity_label
                 score = complexity
-                Constants::COMPLEXITY_LABELS.find { |range, _| range.cover?(score) }&.last || :labyrinthine
+                labels = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::COMPLEXITY_LABELS
+                labels.find { |range, _| range.cover?(score) }&.last || :labyrinthine
               end
 
               def to_h

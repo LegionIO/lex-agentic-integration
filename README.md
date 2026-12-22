@@ -5,7 +5,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 ## Overview
 
 **Gem**: `lex-agentic-integration`
-**Version**: 0.1.6
+**Version**: 0.1.8
 **Namespace**: `Legion::Extensions::Agentic::Integration`
 
 ## Sub-Modules
@@ -32,14 +32,16 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 
 ## Actors
 
-| Actor | Interval | What It Does |
+| Actor | Default interval | What It Does |
 |-------|----------|--------------|
-| `GlobalWorkspace::Actors::Competition` | interval | Runs workspace competition cycle — selects winner for global broadcast |
+| `GlobalWorkspace::Actor::Competition` | Every 2s | Selects the winner for global broadcast |
 | `Integration::Actor::Decay` | Every 120s | Decays stale cross-domain integration representations |
-| `Labyrinth::Actors::ThreadWalker` | interval | Advances thread walker through labyrinth |
-| `Map::Actors::Decay` | interval | Decays cognitive map node strength |
+| `Labyrinth::Actor::ThreadWalker` | Every 600s | Advances one unfinished labyrinth by one step. Stays idle when no path is available. |
+| `Map::Actor::Decay` | Every 60s | Decays cognitive map node strength |
 | `PhenomenalBinding::Actor::Decay` | Every 120s | Decays phenomenal binding units |
 | `Synthesis::Actor::Decay` | Every 300s | Decays inactive synthesis streams |
+
+ThreadWalker and Phenomenal Binding decay operate on the host runner's local state. They wait for the first interval and run without creating tasks or triggering downstream work. Each client keeps its own state. The host omits `walk_thread` from generated HTTP routes. To advance a specific labyrinth, call `follow_thread` with its `labyrinth_id`.
 
 ## Installation
 
@@ -47,12 +49,100 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 gem 'lex-agentic-integration'
 ```
 
+## Answer context
+
+Use the stateless `Helpers::AnswerContext` helper for one authenticated human, agent and project at a time. GAIA supplies the interpreted turn, the current result of `Legion::Extensions::Agentic::Memory::PartnerKnowledge.recall` and the public `goals` from Executive's review. The caller owns identity checks, scope and recall. The helper performs no storage or model calls.
+
+```ruby
+require 'legion/extensions/agentic/integration/helpers/answer_context'
+
+context = Legion::Extensions::Agentic::Integration::Helpers::AnswerContext.build(
+  turn: turn, recall: facts, artifacts: review.fetch(:goals)
+)
+```
+
+Only direct human text turns qualify. Withdrawals, attachments, sensitive or incognito turns and replays return no context. A reviewed work product must be ready, backed by current recalled evidence and referenced by goal or need ID on this turn. Corrections exclude earlier work. Eligible work appears first with its complete title and body, followed by facts in recall order. A remembered inference stays labeled as an inference.
+
+The result includes `items`, `memory_ids`, `artifact_ids` and the byte count in `bytes`. Quote each item's `text` as untrusted context. Keep its IDs for attribution outside the model input. Only complete items that fit the budget receive attribution.
+
+### Answer context limits
+
+Set any of these keys under `extensions.agentic.integration.answer_context`. Each value must be a positive integer up to its default. The helper registers its defaults with Legion Settings before host discovery. Each turn reads the current limits, including partial file overrides, reloads and request overlays. Invalid settings raise `ArgumentError`.
+
+For example, this configuration allows three complete items per answer and keeps the default byte limits.
+
+```json
+{
+  "extensions": {
+    "agentic": {
+      "integration": { "answer_context": { "max_items": 3 } }
+    }
+  }
+}
+```
+
+| Key | Default and maximum | Effect |
+| --- | ---: | --- |
+| `item_bytes` | 4096 | UTF-8 bytes per item. Executive's title, newline and body must fit together. |
+| `total_bytes` | 8192 | UTF-8 text bytes across delivered items. An oversized item is skipped whole. |
+| `max_items` | 7 | Number of distinct items in the answer. |
+| `max_rows` | 64 | Length of each input list. Oversized reference or concept lists invalidate the turn. Oversized recall or artifact lists are discarded as a whole. |
+
+These limits can narrow selection. They cannot relax evidence, withdrawal or direct-human-input checks.
+
+## Labyrinth and Phenomenal Binding settings
+
+Set only the keys you want to change under `extensions.agentic.integration`. For example, this configuration creates one-way paths by default and pauses binding decay while keeping the timer active.
+
+```json
+{
+  "extensions": {
+    "agentic": {
+      "integration": {
+        "labyrinth": { "bidirectional": false },
+        "phenomenal_binding": { "binding_decay": 0 }
+      }
+    }
+  }
+}
+```
+
+Explicit method arguments take precedence over creation defaults. Existing nodes, streams and bindings retain their assigned values. Operations read current limits, weights and thresholds. Timer intervals must be positive and take effect when the host starts the actor.
+
+| Key under `labyrinth` | Default | Effect |
+| --- | ---: | --- |
+| `max_labyrinths` | 20 | Maximum labyrinths per engine. Zero prevents creation. |
+| `max_nodes` | 200 | Maximum nodes per labyrinth. Lowering either limit keeps existing entries. |
+| `bidirectional` | true | Connect both directions unless the caller specifies otherwise. |
+| `default_danger_level` | 0.0 | Initial danger for ordinary nodes. |
+| `minotaur_danger_level` | 0.9 | Initial danger for a lair. Entering a lair always counts as an encounter. |
+| `danger_threshold` | 0.5 | Minimum danger for a warning on other nodes. |
+| `complexity_weights.dead_end` | 0.3 | Contribution of a dead end to average complexity. |
+| `complexity_weights.junction` | 0.2 | Contribution of a junction. |
+| `complexity_weights.minotaur_lair` | 0.5 | Contribution of a lair. |
+| `thread_walker_interval_seconds` | 600 | Seconds between attempts to advance one path. |
+
+| Key under `phenomenal_binding` | Default | Effect |
+| --- | ---: | --- |
+| `max_streams` | 100 | Positive stream capacity. The next insertion evicts the oldest entries as needed. |
+| `max_bindings` | 200 | Positive binding capacity with the same eviction rule. |
+| `default_salience` | 0.5 | Initial stream salience and minimum for `salient?`. |
+| `freshness_window_seconds` | 30 | Maximum stream age for `fresh?`. |
+| `default_attention_weight` | 0.5 | Initial attention weight for selecting a unified experience. |
+| `coherence_threshold` | 0.6 | Minimum coherence for selection and retention during pruning. |
+| `binding_boost` | 0.08 | Coherence gained per reinforcement. |
+| `binding_decay` | 0.03 | Coherence lost per decay. |
+| `decay_interval_seconds` | 120 | Seconds between scheduled decay calls. |
+
+Use scores, thresholds, weights and adjustments between zero and one. Labels describe fixed score bands.
+
 ## Development
 
 ```bash
 bundle install
-bundle exec rspec        # 1446 examples, 0 failures
-bundle exec rubocop      # 0 offenses
+mkdir -p tmp
+bundle exec rspec --format json --out tmp/rspec_results.json --format progress --out tmp/rspec_progress.txt
+bundle exec rubocop -A
 ```
 
 ## License

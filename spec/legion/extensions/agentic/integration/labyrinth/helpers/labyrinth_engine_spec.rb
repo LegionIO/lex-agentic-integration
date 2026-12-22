@@ -26,8 +26,8 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Lab
       expect(lab.labyrinth_id).to match(/\A[0-9a-f-]{36}\z/)
     end
 
-    it 'raises ArgumentError at MAX_LABYRINTHS' do
-      max = Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::MAX_LABYRINTHS
+    it 'raises ArgumentError at the configured labyrinth limit' do
+      max = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:max_labyrinths]
       max.times { |i| engine.create_labyrinth(name: "lab #{i}") }
       expect { engine.create_labyrinth(name: 'overflow') }.to raise_error(ArgumentError, /max labyrinths/)
     end
@@ -47,7 +47,7 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Lab
 
     it 'auto-assigns danger level for minotaur_lair' do
       node = engine.add_node_to(labyrinth_id: lab_id, node_type: :minotaur_lair)
-      expect(node.danger_level).to eq(Legion::Extensions::Agentic::Integration::Labyrinth::Helpers::Constants::MINOTAUR_DANGER_LEVEL)
+      expect(node.danger_level).to eq(Legion::Extensions::Agentic::Integration.settings[:labyrinth][:minotaur_danger_level])
     end
 
     it 'uses provided node_id' do

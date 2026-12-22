@@ -34,7 +34,7 @@ RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Help
       expect(engine.unbound_streams.map(&:id)).to include(stream.id)
     end
 
-    it 'prunes oldest stream when MAX_STREAMS exceeded' do
+    it 'prunes the oldest stream when the stream limit is exceeded' do
       101.times { |i| engine.register_stream(stream_type: :perception, content: "s#{i}") }
       expect(engine.to_h[:stream_count]).to eq(100)
     end
@@ -84,7 +84,7 @@ RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Help
       expect(binding.attention_weight).to eq(0.9)
     end
 
-    it 'prunes oldest binding when MAX_BINDINGS exceeded' do
+    it 'prunes the oldest binding when the binding limit is exceeded' do
       s = engine.register_stream(stream_type: :perception, content: 'base')
       201.times { engine.create_binding(stream_ids: [s.id], binding_type: :perceptual) }
       expect(engine.to_h[:binding_count]).to eq(200)
@@ -254,7 +254,7 @@ RSpec.describe Legion::Extensions::Agentic::Integration::PhenomenalBinding::Help
   end
 
   describe '#prune_incoherent' do
-    it 'removes bindings below COHERENCE_THRESHOLD' do
+    it 'removes bindings below the coherence threshold' do
       s = engine.register_stream(stream_type: :perception, content: 'faint', salience: 0.1)
       engine.create_binding(stream_ids: [s.id], binding_type: :perceptual)
       engine.prune_incoherent
