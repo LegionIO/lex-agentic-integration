@@ -3,6 +3,7 @@
 ## [0.1.9] - 2026-12-22
 
 ### Added
+- Configure Global Workspace competition and Integration, Map and Synthesis decay intervals through Legion Settings. Preserve the default 2, 120, 60 and 300 seconds respectively. Reject invalid intervals before scheduling.
 - Report answer selection counts, byte usage and elapsed time through Legion Logging. Distinguish excluded turns from invalid input lists.
 - Trace actor schedules and runner decisions across all 17 integration modules. Record completed work and timings separately from idle cycles.
 - Report handled Mosaic, Mycelium and Tapestry argument errors through the native exception handler while preserving the return values.

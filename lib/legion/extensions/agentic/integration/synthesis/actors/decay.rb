@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'legion/extensions/actors/every'
+require 'legion/extensions/agentic/integration/settings'
 
 module Legion
   module Extensions
@@ -19,7 +20,12 @@ module Legion
               end
 
               def time
-                300
+                interval = Legion::Extensions::Agentic::Integration.settings[:synthesis][:decay_interval_seconds]
+                unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
+                  raise ArgumentError, 'synthesis.decay_interval_seconds must be a positive finite number'
+                end
+
+                interval
               end
 
               def run_now?
