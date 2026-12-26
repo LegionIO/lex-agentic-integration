@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'legion/logging'
+
 module Legion
   module Extensions
     module Agentic
@@ -9,6 +11,7 @@ module Legion
             module DistributedCognition
               include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
                                                           Legion::Extensions::Helpers.const_defined?(:Lex, false)
+              include Legion::Logging::Helper
 
               def register_cognitive_participant(name:, participant_type:, domain:, capabilities: [], **)
                 unless Helpers::Constants::PARTICIPANT_TYPES.include?(participant_type)
@@ -22,8 +25,9 @@ module Legion
                   domain: domain, capabilities: capabilities
                 )
 
-                log.debug { "register_cognitive_participant type=#{participant_type} accepted=#{result.is_a?(Helpers::Participant)}" }
-                return result unless result.is_a?(Helpers::Participant)
+                accepted = result.is_a?(Legion::Extensions::Agentic::Integration::DistributedCognition::Helpers::Participant)
+                log.debug { "register_cognitive_participant type=#{participant_type} accepted=#{accepted}" }
+                return result unless accepted
 
                 log.debug("[distributed_cognition] registered #{name} " \
                           "type=#{participant_type} id=#{result.id[0..7]}")

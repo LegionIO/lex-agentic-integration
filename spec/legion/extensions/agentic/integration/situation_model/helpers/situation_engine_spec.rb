@@ -185,7 +185,9 @@ RSpec.describe Legion::Extensions::Agentic::Integration::SituationModel::Helpers
       coherent_model = engine.create_model(label: 'coherent')
       add_coherent_events(coherent_model.id, 3)
 
-      engine.prune_collapsed
+      removed = engine.prune_collapsed
+      expect(removed).to eq(1)
+      expect(engine.model_coherence(model_id: model.id)).to be_nil
       # coherent model should survive
       expect(engine.model_coherence(model_id: coherent_model.id)).not_to be_nil
     end

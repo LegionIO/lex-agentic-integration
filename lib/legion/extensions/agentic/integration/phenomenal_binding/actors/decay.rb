@@ -17,7 +17,6 @@ module Legion
               def time(**)
                 interval = Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:decay_interval_seconds]
                 unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
-                  log.warn("phenomenal_binding decay_all invalid interval_seconds=#{interval}")
                   raise ArgumentError, 'decay_interval_seconds must be positive'
                 end
 

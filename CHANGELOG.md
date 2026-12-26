@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.10] - 2026-12-26
+
+### Fixed
+- Capture each actor's validated interval at timer start, so settings reloads or invalid overrides cannot interrupt scheduled dispatch.
+- Count situation models removed by pruning, not survivors, in `update_situation_models` logs and `pruned_count`.
+- Load the full Legion Logging runtime for standalone clients and runner entry points that do not boot a hosted Lex.
+- Use the fully qualified distributed cognition participant type in the registration diagnostic.
+
 ## [0.1.9] - 2026-12-22
 
 ### Added

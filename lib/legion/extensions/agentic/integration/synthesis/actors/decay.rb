@@ -15,16 +15,19 @@ module Legion
               end
 
               def runner_function
-                log.debug { "synthesis selected decay_streams interval_seconds=#{time}" }
                 'decay_streams'
               end
 
               def time
-                interval = Legion::Extensions::Agentic::Integration.settings[:synthesis][:decay_interval_seconds]
+                return @interval_seconds if @interval_seconds
+
+                interval = settings[:decay_interval_seconds]
                 unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
                   raise ArgumentError, 'synthesis.decay_interval_seconds must be a positive finite number'
                 end
 
+                @interval_seconds = interval
+                log.debug { "synthesis selected decay_streams interval_seconds=#{interval}" }
                 interval
               end
 

@@ -77,9 +77,9 @@ module Legion
                 engine.decay_all
                 pruned = engine.prune_collapsed
                 elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
-                log.debug("[situation_model] update: decay_all pruned=#{pruned.size} duration_ms=#{elapsed}")
-                log.info("update_situation_models pruned=#{pruned.size} duration_ms=#{elapsed}") if pruned.any?
-                { success: true, pruned_count: pruned.size }
+                log.debug("[situation_model] update: decay_all pruned=#{pruned} duration_ms=#{elapsed}")
+                log.info("update_situation_models pruned=#{pruned} duration_ms=#{elapsed}") if pruned.positive?
+                { success: true, pruned_count: pruned }
               end
 
               def situation_model_stats(**)

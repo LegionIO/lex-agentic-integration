@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'legion/logging'
+
 module Legion
   module Extensions
     module Agentic
@@ -9,6 +11,7 @@ module Legion
             module CognitiveTapestry
               include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
                                                           Legion::Extensions::Helpers.const_defined?(:Lex, false)
+              include Legion::Logging::Helper
 
               def spin_thread(thread_type:, domain:, content:,
                               strength: nil, color: nil, engine: nil, **)
