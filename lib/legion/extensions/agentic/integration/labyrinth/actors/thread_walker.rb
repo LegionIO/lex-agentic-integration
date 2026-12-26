@@ -20,6 +20,7 @@ module Legion
                   raise ArgumentError, 'thread_walker_interval_seconds must be positive'
                 end
 
+                log.debug { "labyrinth walk_thread interval_seconds=#{interval}" }
                 interval
               end
 

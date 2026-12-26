@@ -14,8 +14,10 @@ module Legion
               end
 
               def learn_pattern(name:, elements:, domain: :general, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 pattern = store.add(name: name, elements: elements, domain: domain)
-                log.debug("[gestalt] learned pattern=#{name} domain=#{domain} size=#{elements.size}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.info("[gestalt] learned pattern=#{name} domain=#{domain} size=#{elements.size} duration_ms=#{elapsed}")
                 { success: true, pattern: pattern.to_h }
               end
 
@@ -36,6 +38,7 @@ module Legion
                          else
                            store.penalize(pattern_id)
                          end
+                log.debug { "confirm_completion missing pattern=#{pattern_id}" } unless result
                 return { success: false, reason: :not_found } unless result
 
                 log.debug("[gestalt] #{correct ? 'reinforced' : 'penalized'} pattern=#{pattern_id}")
@@ -51,6 +54,7 @@ module Legion
                          else
                            [items]
                          end
+                log.debug { "group_items principle=#{principle} groups=#{groups.size}" }
                 { success: true, groups: groups, group_count: groups.size, principle: principle }
               end
 
@@ -62,15 +66,18 @@ module Legion
 
               def patterns_in_domain(domain:, **)
                 patterns = store.in_domain(domain)
+                log.debug { "patterns_in_domain domain=#{domain} count=#{patterns.size}" }
                 { success: true, patterns: patterns.map(&:to_h), count: patterns.size }
               end
 
               def remove_pattern(id:, **)
+                log.debug { "remove_pattern id=#{id}" }
                 store.remove(id)
                 { success: true }
               end
 
               def gestalt_stats(**)
+                log.debug { "gestalt_stats patterns=#{store.size}" }
                 { success: true, stats: store.to_h }
               end
             end

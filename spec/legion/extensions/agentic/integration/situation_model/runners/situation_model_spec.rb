@@ -178,9 +178,20 @@ RSpec.describe Legion::Extensions::Agentic::Integration::SituationModel::Runners
       expect(result[:success]).to be(true)
     end
 
-    it 'returns pruned_count' do
+    it 'reports zero when no models are removed' do
       result = client.update_situation_models
-      expect(result[:pruned_count]).to be_a(Integer)
+      expect(result[:pruned_count]).to eq(0)
+    end
+
+    it 'reports the number of models removed when the last model collapses' do
+      model_id = create_model[:model][:id]
+      add_event(model_id, space: 0.0, time: 0.0, causation: 0.0, intentionality: 0.0, protagonist: 0.0)
+      add_event(model_id, space: 1.0, time: 1.0, causation: 1.0, intentionality: 1.0, protagonist: 1.0)
+
+      result = client.update_situation_models
+
+      expect(result[:pruned_count]).to eq(1)
+      expect(client.situation_model_stats[:model_count]).to eq(0)
     end
   end
 

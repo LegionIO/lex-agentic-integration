@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'legion/extensions/actors/every'
+require 'legion/extensions/agentic/integration/settings'
 
 module Legion
   module Extensions
@@ -18,7 +19,16 @@ module Legion
               end
 
               def time
-                300
+                return @interval_seconds if @interval_seconds
+
+                interval = settings[:decay_interval_seconds]
+                unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
+                  raise ArgumentError, 'synthesis.decay_interval_seconds must be a positive finite number'
+                end
+
+                @interval_seconds = interval
+                log.debug { "synthesis selected decay_streams interval_seconds=#{interval}" }
+                interval
               end
 
               def run_now?

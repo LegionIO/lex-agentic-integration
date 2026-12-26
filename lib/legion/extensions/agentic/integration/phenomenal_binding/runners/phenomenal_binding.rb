@@ -36,15 +36,20 @@ module Legion
 
               def create_binding(stream_ids:, binding_type:,
                                  attention_weight: Legion::Extensions::Agentic::Integration.settings[:phenomenal_binding][:default_attention_weight], **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 result = engine.create_binding(
                   stream_ids:       stream_ids,
                   binding_type:     binding_type,
                   attention_weight: attention_weight
                 )
-                return { success: false, status: :rejected, reason: :unknown_binding_type, binding_type: binding_type } unless result
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                unless result
+                  log.warn("create_binding rejected reason=unknown_binding_type type=#{binding_type} duration_ms=#{elapsed}")
+                  return { success: false, status: :rejected, reason: :unknown_binding_type, binding_type: binding_type }
+                end
 
-                log.debug("[phenomenal_binding] create_binding: type=#{binding_type} " \
-                          "streams=#{result.stream_count} coherence=#{result.coherence.round(2)}")
+                log.info("[phenomenal_binding] create_binding: type=#{binding_type} " \
+                         "streams=#{result.stream_count} coherence=#{result.coherence.round(2)} duration_ms=#{elapsed}")
                 { status: :bound, binding: result.to_h }
               end
 
@@ -93,8 +98,10 @@ module Legion
               end
 
               def decay_all(**)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 engine.decay_all
-                log.debug('[phenomenal_binding] decay_all: all bindings decayed')
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.debug { "decay_all bindings decayed duration_ms=#{elapsed}" }
                 { status: :decayed }
               end
 
@@ -113,7 +120,9 @@ module Legion
               end
 
               def engine_stats(**)
-                engine.to_h
+                stats = engine.to_h
+                log.debug { "engine_stats streams=#{stats[:stream_count]} bindings=#{stats[:binding_count]}" }
+                stats
               end
 
               private

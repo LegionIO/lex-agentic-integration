@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.10] - 2026-12-26
+
+### Fixed
+- Capture each actor's validated interval at timer start, so settings reloads or invalid overrides cannot interrupt scheduled dispatch.
+- Count situation models removed by pruning, not survivors, in `update_situation_models` logs and `pruned_count`.
+- Load the full Legion Logging runtime for standalone clients and runner entry points that do not boot a hosted Lex.
+- Use the fully qualified distributed cognition participant type in the registration diagnostic.
+
+## [0.1.9] - 2026-12-22
+
+### Added
+- Configure Global Workspace competition and Integration, Map and Synthesis decay intervals through Legion Settings. Preserve the default 2, 120, 60 and 300 seconds respectively. Reject invalid intervals before scheduling.
+- Report answer selection counts, byte usage and elapsed time through Legion Logging. Distinguish excluded turns from invalid input lists.
+- Trace actor schedules and runner decisions across all 17 integration modules. Record completed work and timings separately from idle cycles.
+- Report handled Mosaic, Mycelium and Tapestry argument errors through the native exception handler while preserving the return values.
+
 ## [0.1.8] - 2026-12-18
 
 ### Fixed

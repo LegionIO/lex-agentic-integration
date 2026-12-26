@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'legion/logging'
+
 module Legion
   module Extensions
     module Agentic
@@ -9,6 +11,7 @@ module Legion
             module CognitiveMycelium
               include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
                                                           Legion::Extensions::Helpers.const_defined?(:Lex, false)
+              include Legion::Logging::Helper
 
               def create_node(node_type:, domain:, content:,
                               nutrient_level: 0.5, engine: nil, **)
@@ -19,6 +22,7 @@ module Legion
                 log.debug("[cognitive_mycelium] create_node: type=#{node_type} domain=#{domain}")
                 { success: true, node: node.to_h }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :create_node)
                 { success: false, error: e.message }
               end
 
@@ -31,25 +35,34 @@ module Legion
                 log.debug("[cognitive_mycelium] connect: source=#{source_id[0..7]} target=#{target_id[0..7]}")
                 { success: true, hypha: hypha.to_h }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :connect)
                 { success: false, error: e.message }
               end
 
               def transfer_nutrients(hypha_id:, engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 eng    = resolve_engine(engine)
                 result = eng.transfer_nutrients(hypha_id: hypha_id)
                 log.debug("[cognitive_mycelium] transfer_nutrients: hypha_id=#{hypha_id[0..7]}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.info("nutrients transferred=#{result[:transferred]} duration_ms=#{elapsed}")
                 { success: true }.merge(result)
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :transfer_nutrients)
                 { success: false, error: e.message }
               end
 
               def fruit(node_id:, fruiting_type:, content:, engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 eng  = resolve_engine(engine)
                 body = eng.fruit!(node_id: node_id, fruiting_type: fruiting_type,
                                   content: content)
                 log.debug("[cognitive_mycelium] fruit: node_id=#{node_id[0..7]} type=#{fruiting_type}")
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                log.info("fruit created type=#{fruiting_type} duration_ms=#{elapsed}")
                 { success: true, fruiting_body: body.to_h }
               rescue ArgumentError => e
+                handle_exception(e, level: :warn, operation: :fruit)
                 { success: false, error: e.message }
               end
 

@@ -20,6 +20,7 @@ module Legion
                   raise ArgumentError, 'decay_interval_seconds must be positive'
                 end
 
+                log.debug { "phenomenal_binding decay_all interval_seconds=#{interval}" }
                 interval
               end
 

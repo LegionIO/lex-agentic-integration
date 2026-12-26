@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'legion/extensions/actors/every'
+require 'legion/extensions/agentic/integration/settings'
 
 module Legion
   module Extensions
@@ -18,7 +19,16 @@ module Legion
               end
 
               def time
-                2
+                return @interval_seconds if @interval_seconds
+
+                interval = settings[:competition_interval_seconds]
+                unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
+                  raise ArgumentError, 'global_workspace.competition_interval_seconds must be a positive finite number'
+                end
+
+                @interval_seconds = interval
+                log.debug { "global_workspace selected update_global_workspace interval_seconds=#{interval}" }
+                interval
               end
 
               def run_now?

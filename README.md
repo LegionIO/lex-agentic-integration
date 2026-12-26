@@ -5,7 +5,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 ## Overview
 
 **Gem**: `lex-agentic-integration`
-**Version**: 0.1.8
+**Version**: 0.1.9
 **Namespace**: `Legion::Extensions::Agentic::Integration`
 
 ## Sub-Modules
@@ -43,11 +43,26 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 
 ThreadWalker and Phenomenal Binding decay operate on the host runner's local state. They wait for the first interval and run without creating tasks or triggering downstream work. Each client keeps its own state. The host omits `walk_thread` from generated HTTP routes. To advance a specific labyrinth, call `follow_thread` with its `labyrinth_id`.
 
+Set timer intervals under `extensions.agentic.integration`. The host reads each interval when it starts the actor. Use a positive finite number of seconds. Fractional seconds are supported. Invalid values raise `ArgumentError` before scheduling.
+
+| Key | Seconds |
+| --- | ---: |
+| `global_workspace.competition_interval_seconds` | 2 |
+| `integration.decay_interval_seconds` | 120 |
+| `labyrinth.thread_walker_interval_seconds` | 600 |
+| `map.decay_interval_seconds` | 60 |
+| `phenomenal_binding.decay_interval_seconds` | 120 |
+| `synthesis.decay_interval_seconds` | 300 |
+
 ## Installation
 
 ```ruby
 gem 'lex-agentic-integration'
 ```
+
+## Logging
+
+Legion Logging records the number of facts and work products selected for an answer, the byte count and elapsed time in `duration_ms`. Enable debug logging to inspect candidate counts, idle timer cycles and selection decisions. If an answer context warning reports an invalid list, check the input shapes and the configured `max_rows` limit. Runner argument errors use the native exception handler.
 
 ## Answer context
 
