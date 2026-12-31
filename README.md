@@ -41,7 +41,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 | `PhenomenalBinding::Actor::Decay` | Every 120s | Decays phenomenal binding units |
 | `Synthesis::Actor::Decay` | Every 300s | Decays inactive synthesis streams |
 
-`GlobalWorkspace::Runners::GlobalWorkspace.run_competition` selects a broadcast winner when explicitly invoked. Its timer calls `update_global_workspace` to maintain workspace state.
+The `run_competition` operation selects a broadcast winner when explicitly invoked. Its timer calls `update_global_workspace` to maintain workspace state.
 
 ThreadWalker and Phenomenal Binding decay operate on the host runner's local state. They wait for the first interval and run without creating tasks or triggering downstream work. Each client keeps its own state. The host omits `walk_thread` from generated HTTP routes. To advance a specific labyrinth, call `follow_thread` with its `labyrinth_id`.
 
