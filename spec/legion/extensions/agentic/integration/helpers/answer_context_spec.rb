@@ -34,6 +34,27 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext 
     expect(described_class.build(turn: {}, recall: [], artifacts: [], request_id: 'extra')).to eq(empty)
   end
 
+  it 'reports selected work and facts with duration in the calling operation’s log context' do
+    logger = described_class.log
+    expect(logger).to receive(:info) do |message|
+      expect(message).to match(/answer_context selected facts=1 work=1 bytes=\d+ duration_ms=\d+(?:\.\d+)?/)
+      expect(Legion::Logging::Helper.current_log_method).to eq('prepare_answer')
+    end
+    previous = Legion::Logging::Helper.current_log_method
+    result = described_class.with_log_context(:prepare_answer) { assemble }
+    expect(result).to include(artifact_ids: [ready[:id]], memory_ids: [fact[:id]])
+    expect(Legion::Logging::Helper.current_log_method).to eq(previous)
+  end
+
+  it 'distinguishes an excluded turn from a list that exceeds the configured bound' do
+    logger = described_class.log
+    expect(logger).to receive(:debug).with('answer_context skipped reason=excluded_turn')
+    expect(logger).to receive(:warn).with(/invalid turn rows max_rows=64/)
+    expect(logger).not_to receive(:info)
+    expect(assemble(turn: { withdrawal: true })).to eq(empty)
+    expect(assemble(turn: { relevant_ids: Array.new(65, fact[:id]) })).to eq(empty)
+  end
+
   describe 'answer context settings' do
     let(:limits) { {} }
     let(:integration) { { answer_context: limits } }
@@ -69,6 +90,10 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext 
     end
 
     it 'replays the registered limits after partial file overrides change on reload' do
+      # Reload this fixture without importing operator project or DNS configuration.
+      allow(Legion::Settings::ProjectEnv).to receive(:find_project_env_file).and_return(nil)
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with('LEGION_DNS_BOOTSTRAP').and_return('false')
       original = Legion::Settings.get
       Tempfile.create('integration-settings') do |file|
         loader = Legion::Settings::Loader.new

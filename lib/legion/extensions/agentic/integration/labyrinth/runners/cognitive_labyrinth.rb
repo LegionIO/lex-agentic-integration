@@ -36,6 +36,7 @@ module Legion
                   labyrinth_id: labyrinth_id, node_type: node_type,
                   content: content, danger_level: danger_level, node_id: node_id
                 )
+                log.debug { "add_node labyrinth=#{labyrinth_id} node=#{node.node_id} type=#{node.node_type}" }
                 { success: true, node_id: node.node_id, node_type: node.node_type }
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :add_node)
@@ -46,6 +47,7 @@ module Legion
                                 bidirectional: Legion::Extensions::Agentic::Integration.settings[:labyrinth][:bidirectional], engine: nil, **)
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 
+                log.debug { "connect_nodes labyrinth=#{labyrinth_id} from=#{from_id} to=#{to_id} bidirectional=#{bidirectional}" }
                 resolve_engine(engine).connect_nodes(
                   labyrinth_id: labyrinth_id, from_id: from_id, to_id: to_id, bidirectional: bidirectional
                 )
@@ -58,6 +60,7 @@ module Legion
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
                 raise ArgumentError, 'node_id is required' if node_id.nil?
 
+                log.debug { "move labyrinth=#{labyrinth_id} node=#{node_id}" }
                 resolve_engine(engine).move(labyrinth_id: labyrinth_id, node_id: node_id)
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :move)
@@ -67,6 +70,7 @@ module Legion
               def backtrack(labyrinth_id:, engine: nil, **)
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 
+                log.debug { "backtrack labyrinth=#{labyrinth_id}" }
                 resolve_engine(engine).backtrack(labyrinth_id: labyrinth_id)
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :backtrack)
@@ -84,12 +88,22 @@ module Legion
                          }
 
               def walk_thread(**)
-                labyrinth_engine.walk_thread
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
+                result = labyrinth_engine.walk_thread
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+                if result[:status] == :advanced
+                  log.info("walk_thread advanced labyrinth=#{result[:labyrinth_id]} node=#{result[:node_id]} " \
+                           "solved=#{result[:solved]} duration_ms=#{elapsed}")
+                else
+                  log.debug { "walk_thread idle reason=no_available_path duration_ms=#{elapsed}" }
+                end
+                result
               end
 
               def follow_thread(labyrinth_id:, engine: nil, **)
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 
+                log.debug { "follow_thread labyrinth=#{labyrinth_id}" }
                 resolve_engine(engine).follow_thread(labyrinth_id: labyrinth_id)
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :follow_thread)
@@ -99,6 +113,7 @@ module Legion
               def check_minotaur(labyrinth_id:, engine: nil, **)
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 
+                log.debug { "check_minotaur labyrinth=#{labyrinth_id}" }
                 resolve_engine(engine).check_minotaur(labyrinth_id: labyrinth_id)
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :check_minotaur)
@@ -109,6 +124,7 @@ module Legion
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 
                 result = resolve_engine(engine).labyrinth_report(labyrinth_id: labyrinth_id)
+                log.debug { "labyrinth_report id=#{labyrinth_id} visited=#{result[:visited_count]} lost=#{result[:lost]}" }
                 { success: true }.merge(result)
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :labyrinth_report)
@@ -117,6 +133,7 @@ module Legion
 
               def list_labyrinths(engine: nil, **)
                 result = resolve_engine(engine).list_labyrinths
+                log.debug { "list_labyrinths count=#{result.size}" }
                 { success: true, labyrinths: result, count: result.size }
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :list_labyrinths)
@@ -126,7 +143,9 @@ module Legion
               def delete_labyrinth(labyrinth_id:, engine: nil, **)
                 raise ArgumentError, 'labyrinth_id is required' if labyrinth_id.nil?
 
-                resolve_engine(engine).delete_labyrinth(labyrinth_id: labyrinth_id)
+                result = resolve_engine(engine).delete_labyrinth(labyrinth_id: labyrinth_id)
+                log.info("delete_labyrinth id=#{labyrinth_id} deleted=#{result[:deleted]}")
+                result
               rescue ArgumentError => e
                 handle_exception(e, level: :warn, operation: :delete_labyrinth)
                 { success: false, error: e.message }

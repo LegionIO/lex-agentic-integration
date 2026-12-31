@@ -10,7 +10,7 @@ module Legion
               include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
                                                           Legion::Extensions::Helpers.const_defined?(:Lex, false)
 
-              def ingest_signal(source_subsystem:, domain:, intensity: Helpers::Constants::DEFAULT_INTENSITY,
+              def ingest_signal(source_subsystem:, domain:, intensity: Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::Constants::DEFAULT_INTENSITY,
                                 valence: 0.0, engine: nil, **)
                 eng     = engine || default_engine
                 signal  = eng.ingest(
@@ -25,18 +25,22 @@ module Legion
               end
 
               def zeitgeist_report(engine: nil, **)
+                started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 eng    = engine || default_engine
                 report = eng.zeitgeist_report
+                elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
                 log.debug("[cognitive_zeitgeist] report signals=#{report[:signal_count]} " \
                           "mood=#{report[:mood_label]} convergence=#{report[:convergence_label]} " \
-                          "momentum=#{report[:momentum_label]}")
+                          "momentum=#{report[:momentum_label]} duration_ms=#{elapsed}")
                 { success: true }.merge(report)
               end
 
               def collective_mood(engine: nil, **)
                 eng   = engine || default_engine
                 mood  = eng.collective_mood
-                label = Helpers::Constants.label_for(Helpers::Constants::MOOD_LABELS, normalize_mood(mood))
+                label = Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::Constants.label_for(
+                  Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::Constants::MOOD_LABELS, normalize_mood(mood)
+                )
                 log.debug("[cognitive_zeitgeist] mood value=#{mood.round(2)} label=#{label}")
                 { success: true, mood: mood, mood_label: label }
               end
@@ -44,10 +48,13 @@ module Legion
               def cognitive_convergence(engine: nil, **)
                 eng   = engine || default_engine
                 conv  = eng.cognitive_convergence
-                label = Helpers::Constants.label_for(Helpers::Constants::CONVERGENCE_LABELS, conv)
+                label = Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::Constants.label_for(
+                  Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::Constants::CONVERGENCE_LABELS, conv
+                )
                 alert = eng.divergence_alert?
                 log.debug("[cognitive_zeitgeist] convergence value=#{conv.round(2)} label=#{label} " \
                           "alert=#{alert}")
+                log.info("cognitive_convergence diverging score=#{conv.round(2)} label=#{label}") if alert
                 { success: true, convergence: conv, convergence_label: label, divergence_alert: alert }
               end
 
@@ -75,7 +82,9 @@ module Legion
               def trend_window_status(engine: nil, **)
                 eng    = engine || default_engine
                 window = eng.trend_window.to_h
-                mom_label = Helpers::Constants.label_for(Helpers::Constants::MOMENTUM_LABELS, window[:momentum])
+                mom_label = Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::Constants.label_for(
+                  Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::Constants::MOMENTUM_LABELS, window[:momentum]
+                )
                 log.debug("[cognitive_zeitgeist] trend_window size=#{window[:size]} " \
                           "momentum=#{mom_label}")
                 { success: true, trend_window: window, momentum_label: mom_label }
@@ -84,7 +93,7 @@ module Legion
               private
 
               def default_engine
-                @default_engine ||= Helpers::ZeitgeistEngine.new
+                @default_engine ||= Legion::Extensions::Agentic::Integration::Zeitgeist::Helpers::ZeitgeistEngine.new
               end
 
               def normalize_mood(mood_value)

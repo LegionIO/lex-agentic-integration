@@ -15,11 +15,15 @@ module Legion
               check_subtask false
 
               def time(**)
-                interval = Legion::Extensions::Agentic::Integration.settings[:labyrinth][:thread_walker_interval_seconds]
+                return @interval_seconds if @interval_seconds
+
+                interval = settings[:thread_walker_interval_seconds]
                 unless interval.is_a?(Numeric) && interval.real? && interval.finite? && interval.positive?
-                  raise ArgumentError, 'thread_walker_interval_seconds must be positive'
+                  raise ArgumentError, 'labyrinth.thread_walker_interval_seconds must be a positive finite number'
                 end
 
+                @interval_seconds = interval
+                log.debug { "labyrinth walk_thread interval_seconds=#{interval}" }
                 interval
               end
 

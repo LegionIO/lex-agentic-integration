@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'legion/logging/helper'
 require 'legion/extensions/agentic/integration/settings'
 
 module Legion
@@ -11,6 +12,7 @@ module Legion
           # can contribute text, and only selected items earn receipt IDs.
           module AnswerContext
             extend Legion::Settings::Helper
+            extend Legion::Logging::Helper
 
             FACT_KINDS = %w[preference interest need opportunity].freeze
             WORK_KINDS = %w[need opportunity].freeze
@@ -21,16 +23,23 @@ module Legion
             module_function
 
             def build(turn:, recall:, artifacts:, **)
+              started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
               integration = settings
               raise ArgumentError, 'agentic.integration must be a hash' unless integration.is_a?(Hash)
 
               limits = integration[:answer_context].dup
               validate_limits!(limits: limits)
-              return pack(candidates: [], limits: limits) unless direct_turn?(turn: turn)
+              unless direct_turn?(turn: turn)
+                log.debug('answer_context skipped reason=excluded_turn')
+                return pack(candidates: [], limits: limits)
+              end
 
               references = turn.fetch(:relevant_ids, [])
               concepts = turn.fetch(:concepts, [])
-              return pack(candidates: [], limits: limits) unless bounded?(values: references, limits: limits) && bounded?(values: concepts, limits: limits)
+              unless bounded?(values: references, limits: limits) && bounded?(values: concepts, limits: limits)
+                log.warn("answer_context rejected invalid turn rows max_rows=#{limits[:max_rows]}")
+                return pack(candidates: [], limits: limits)
+              end
 
               retired = concepts.filter_map do |item|
                 item[:ref] if item.is_a?(Hash) && RETIRED.include?(item[:action].to_s)
@@ -40,7 +49,16 @@ module Legion
                 fact_item(row: row, limits: limits) unless retired.include?(row[:id])
               end
               work = ready_items(artifacts: artifacts, facts: facts, references: references, retired: retired, limits: limits)
-              pack(candidates: work + facts, limits: limits)
+              log.debug { "answer_context candidates facts=#{facts.size} work=#{work.size} retired=#{retired.size}" }
+              result = pack(candidates: work + facts, limits: limits)
+              elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
+              if result[:items].empty?
+                log.debug { "answer_context empty duration_ms=#{elapsed}" }
+              else
+                log.info("answer_context selected facts=#{result[:memory_ids].size} work=#{result[:artifact_ids].size} " \
+                         "bytes=#{result[:bytes]} duration_ms=#{elapsed}")
+              end
+              result
             end
 
             def validate_limits!(limits:)
@@ -84,7 +102,10 @@ module Legion
             # A duplicate may be a second copy of a delivery, or it may be a
             # conflicting revision. Never choose a revision by its input position.
             def unique_rows(rows:, limits:)
-              return [] unless bounded?(values: rows, limits: limits)
+              unless bounded?(values: rows, limits: limits)
+                log.warn("answer_context discarded invalid candidate list max_rows=#{limits[:max_rows]}")
+                return []
+              end
 
               rows.select { |row| row.is_a?(Hash) && identifier?(value: row[:id]) }
                   .group_by { |row| row[:id] }.values.filter_map { |copies| copies.first if copies.uniq.one? }

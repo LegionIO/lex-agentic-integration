@@ -5,7 +5,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 ## Overview
 
 **Gem**: `lex-agentic-integration`
-**Version**: 0.1.8
+**Version**: 0.1.11
 **Namespace**: `Legion::Extensions::Agentic::Integration`
 
 ## Sub-Modules
@@ -34,20 +34,37 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 
 | Actor | Default interval | What It Does |
 |-------|----------|--------------|
-| `GlobalWorkspace::Actor::Competition` | Every 2s | Selects the winner for global broadcast |
+| `GlobalWorkspace::Actor::Competition` | Every 2s | Expires broadcasts and decays or prunes workspace competitors |
 | `Integration::Actor::Decay` | Every 120s | Decays stale cross-domain integration representations |
 | `Labyrinth::Actor::ThreadWalker` | Every 600s | Advances one unfinished labyrinth by one step. Stays idle when no path is available. |
 | `Map::Actor::Decay` | Every 60s | Decays cognitive map node strength |
 | `PhenomenalBinding::Actor::Decay` | Every 120s | Decays phenomenal binding units |
 | `Synthesis::Actor::Decay` | Every 300s | Decays inactive synthesis streams |
 
+The `run_competition` operation selects a broadcast winner when explicitly invoked. Its timer calls `update_global_workspace` to maintain workspace state.
+
 ThreadWalker and Phenomenal Binding decay operate on the host runner's local state. They wait for the first interval and run without creating tasks or triggering downstream work. Each client keeps its own state. The host omits `walk_thread` from generated HTTP routes. To advance a specific labyrinth, call `follow_thread` with its `labyrinth_id`.
+
+Set timer intervals under `extensions.agentic.integration`. Each actor retains its validated interval until restart, including after a settings reload. The host reads each interval when it starts the actor. Use a positive finite number of seconds. Fractional seconds are supported. Invalid values raise `ArgumentError` before scheduling.
+
+| Key | Seconds |
+| --- | ---: |
+| `global_workspace.competition_interval_seconds` | 2 |
+| `integration.decay_interval_seconds` | 120 |
+| `labyrinth.thread_walker_interval_seconds` | 600 |
+| `map.decay_interval_seconds` | 60 |
+| `phenomenal_binding.decay_interval_seconds` | 120 |
+| `synthesis.decay_interval_seconds` | 300 |
 
 ## Installation
 
 ```ruby
 gem 'lex-agentic-integration'
 ```
+
+## Logging
+
+Legion Logging records the number of facts and work products selected for an answer, the byte count and elapsed time in `duration_ms`. Enable debug logging to inspect candidate counts, idle timer cycles and selection decisions. If an answer context warning reports an invalid list, check the input shapes and the configured `max_rows` limit. Runner argument errors use the native exception handler.
 
 ## Answer context
 

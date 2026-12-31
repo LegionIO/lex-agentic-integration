@@ -16,6 +16,10 @@ module Legion
         def self.default_settings(**)
           {
             answer_context:     ANSWER_CONTEXT_CEILINGS.dup,
+            global_workspace:   { competition_interval_seconds: 2 },
+            integration:        { decay_interval_seconds: 120 },
+            map:                { decay_interval_seconds: 60 },
+            synthesis:          { decay_interval_seconds: 300 },
             labyrinth:          {
               max_labyrinths: 20, max_nodes: 200, bidirectional: true,
               default_danger_level: 0.0, minotaur_danger_level: 0.9, danger_threshold: 0.5,
