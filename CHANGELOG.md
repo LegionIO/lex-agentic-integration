@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.11] - 2026-12-31
+
+### Fixed
+- Preserve the validated Labyrinth and Phenomenal Binding timer intervals through settings reloads, matching the other four local timers.
+- Preserve the existing situation-pruning helper return value while reporting the number removed at its runner.
+- Declare local timer policy through the native actor DSL and use fully qualified sibling helper references in the reviewed runners.
+
 ## [0.1.10] - 2026-12-26
 
 ### Fixed

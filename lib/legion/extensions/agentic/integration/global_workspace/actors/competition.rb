@@ -10,6 +10,8 @@ module Legion
         module GlobalWorkspace
           module Actor
             class Competition < Legion::Extensions::Actors::Every
+              use_runner false
+              check_subtask false
               def runner_class
                 Legion::Extensions::Agentic::Integration::GlobalWorkspace::Runners::GlobalWorkspace
               end
@@ -29,22 +31,6 @@ module Legion
                 @interval_seconds = interval
                 log.debug { "global_workspace selected update_global_workspace interval_seconds=#{interval}" }
                 interval
-              end
-
-              def run_now?
-                false
-              end
-
-              def use_runner?
-                false
-              end
-
-              def check_subtask?
-                false
-              end
-
-              def generate_task?
-                false
               end
             end
           end

@@ -17,6 +17,12 @@ RSpec.describe Legion::Extensions::Agentic::Integration, 'local actor schedules'
     [:map, :decay_interval_seconds, 60, 'update_cognitive_map',
      Legion::Extensions::Agentic::Integration::Map::Actor::Decay,
      Legion::Extensions::Agentic::Integration::Map::Runners::CognitiveMap],
+    [:labyrinth, :thread_walker_interval_seconds, 600, 'walk_thread',
+     Legion::Extensions::Agentic::Integration::Labyrinth::Actor::ThreadWalker,
+     Legion::Extensions::Agentic::Integration::Labyrinth::Runners::CognitiveLabyrinth],
+    [:phenomenal_binding, :decay_interval_seconds, 120, 'decay_all',
+     Legion::Extensions::Agentic::Integration::PhenomenalBinding::Actor::Decay,
+     Legion::Extensions::Agentic::Integration::PhenomenalBinding::Runners::PhenomenalBinding],
     [:synthesis, :decay_interval_seconds, 300, 'decay_streams',
      Legion::Extensions::Agentic::Integration::Synthesis::Actor::Decay,
      Legion::Extensions::Agentic::Integration::Synthesis::Runners::CognitiveSynthesis]

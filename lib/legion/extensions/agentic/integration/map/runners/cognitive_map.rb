@@ -21,7 +21,7 @@ module Legion
                 end
               end
 
-              def connect_locations(from:, to:, distance: Helpers::Constants::DEFAULT_DISTANCE,
+              def connect_locations(from:, to:, distance: Legion::Extensions::Agentic::Integration::Map::Helpers::Constants::DEFAULT_DISTANCE,
                                     bidirectional: true, **)
                 result = map_store.connect(from: from, to: to, distance: distance, bidirectional: bidirectional)
                 if result
@@ -88,7 +88,7 @@ module Legion
               private
 
               def map_store
-                @map_store ||= Helpers::CognitiveMapStore.new
+                @map_store ||= Legion::Extensions::Agentic::Integration::Map::Helpers::CognitiveMapStore.new
               end
             end
           end

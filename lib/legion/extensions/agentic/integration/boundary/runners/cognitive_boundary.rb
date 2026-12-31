@@ -10,12 +10,12 @@ module Legion
           module Runners
             module CognitiveBoundary
               include Legion::Logging::Helper
-              include Helpers::Constants
+              include Legion::Extensions::Agentic::Integration::Boundary::Helpers::Constants
 
               include Legion::Extensions::Helpers::Lex if defined?(Legion::Extensions::Helpers::Lex)
 
               def create_boundary(name:, engine: nil, boundary_type: :cognitive,
-                                  permeability: DEFAULT_PERMEABILITY, **)
+                                  permeability: Legion::Extensions::Agentic::Integration::Boundary::Helpers::Constants::DEFAULT_PERMEABILITY, **)
                 started = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond)
                 eng = engine || default_engine
                 boundary = eng.create_boundary(name: name, boundary_type: boundary_type,
@@ -25,7 +25,8 @@ module Legion
                 { success: true, boundary: boundary.to_h }
               end
 
-              def open_boundary(boundary_id:, engine: nil, amount: PERMEABILITY_BOOST, **)
+              def open_boundary(boundary_id:, engine: nil, amount: Legion::Extensions::Agentic::Integration::Boundary::Helpers::Constants::PERMEABILITY_BOOST,
+                                **)
                 eng = engine || default_engine
                 result = eng.open_boundary(boundary_id: boundary_id, amount: amount)
                 log.debug { "#{__method__} id=#{boundary_id} found=#{!result.nil?}" }
@@ -35,7 +36,8 @@ module Legion
                 { success: true, boundary: result.to_h }
               end
 
-              def close_boundary(boundary_id:, engine: nil, amount: PERMEABILITY_BOOST, **)
+              def close_boundary(boundary_id:, engine: nil, amount: Legion::Extensions::Agentic::Integration::Boundary::Helpers::Constants::PERMEABILITY_BOOST,
+                                 **)
                 eng = engine || default_engine
                 result = eng.close_boundary(boundary_id: boundary_id, amount: amount)
                 log.debug { "#{__method__} id=#{boundary_id} found=#{!result.nil?}" }
@@ -115,7 +117,7 @@ module Legion
               private
 
               def default_engine
-                @default_engine ||= Helpers::BoundaryEngine.new
+                @default_engine ||= Legion::Extensions::Agentic::Integration::Boundary::Helpers::BoundaryEngine.new
               end
             end
           end

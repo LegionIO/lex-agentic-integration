@@ -96,7 +96,7 @@ module Legion
               private
 
               def context_manager
-                @context_manager ||= Helpers::ContextManager.new
+                @context_manager ||= Legion::Extensions::Agentic::Integration::Context::Helpers::ContextManager.new
               end
             end
           end

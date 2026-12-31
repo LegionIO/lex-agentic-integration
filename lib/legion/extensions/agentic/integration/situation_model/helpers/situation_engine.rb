@@ -55,9 +55,7 @@ module Legion
               end
 
               def prune_collapsed
-                before = @models.size
                 @models.delete_if { |_, m| m.coherence <= 0.1 }
-                before - @models.size
               end
 
               def to_h

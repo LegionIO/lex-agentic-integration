@@ -14,10 +14,10 @@ module Legion
               include Legion::Logging::Helper
 
               def register_cognitive_participant(name:, participant_type:, domain:, capabilities: [], **)
-                unless Helpers::Constants::PARTICIPANT_TYPES.include?(participant_type)
+                unless Legion::Extensions::Agentic::Integration::DistributedCognition::Helpers::Constants::PARTICIPANT_TYPES.include?(participant_type)
                   log.warn("register_cognitive_participant rejected type=#{participant_type}")
                   return { success: false, error: :invalid_participant_type,
-                             valid_types: Helpers::Constants::PARTICIPANT_TYPES }
+                             valid_types: Legion::Extensions::Agentic::Integration::DistributedCognition::Helpers::Constants::PARTICIPANT_TYPES }
                 end
 
                 result = engine.register_participant(
@@ -107,7 +107,7 @@ module Legion
               private
 
               def engine
-                @engine ||= Helpers::DistributionEngine.new
+                @engine ||= Legion::Extensions::Agentic::Integration::DistributedCognition::Helpers::DistributionEngine.new
               end
             end
           end

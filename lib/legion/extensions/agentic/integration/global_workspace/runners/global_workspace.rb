@@ -104,7 +104,7 @@ module Legion
               private
 
               def workspace
-                @workspace ||= Helpers::Workspace.new
+                @workspace ||= Legion::Extensions::Agentic::Integration::GlobalWorkspace::Helpers::Workspace.new
               end
             end
           end

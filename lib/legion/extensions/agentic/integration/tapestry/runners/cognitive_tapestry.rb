@@ -83,7 +83,7 @@ module Legion
               end
 
               def default_engine
-                @default_engine ||= Helpers::LoomEngine.new
+                @default_engine ||= Legion::Extensions::Agentic::Integration::Tapestry::Helpers::LoomEngine.new
               end
             end
           end

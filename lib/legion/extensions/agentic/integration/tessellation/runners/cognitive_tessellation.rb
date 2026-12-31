@@ -25,7 +25,7 @@ module Legion
 
               def expand_tile(tile_id:, amount: nil, engine: nil, **)
                 eng = engine || @default_engine
-                tile = eng.expand_tile(tile_id: tile_id, amount: amount || Helpers::Constants::COVERAGE_GROWTH)
+                tile = eng.expand_tile(tile_id: tile_id, amount: amount || Legion::Extensions::Agentic::Integration::Tessellation::Helpers::Constants::COVERAGE_GROWTH)
                 log.debug { "expand_tile id=#{tile_id} coverage=#{tile&.coverage}" }
                 return { success: false, error: 'tile not found' } unless tile
 

@@ -5,7 +5,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 ## Overview
 
 **Gem**: `lex-agentic-integration`
-**Version**: 0.1.9
+**Version**: 0.1.11
 **Namespace**: `Legion::Extensions::Agentic::Integration`
 
 ## Sub-Modules
@@ -43,7 +43,7 @@ Domain consolidation gem for global integration theories and cross-domain synthe
 
 ThreadWalker and Phenomenal Binding decay operate on the host runner's local state. They wait for the first interval and run without creating tasks or triggering downstream work. Each client keeps its own state. The host omits `walk_thread` from generated HTTP routes. To advance a specific labyrinth, call `follow_thread` with its `labyrinth_id`.
 
-Set timer intervals under `extensions.agentic.integration`. The host reads each interval when it starts the actor. Use a positive finite number of seconds. Fractional seconds are supported. Invalid values raise `ArgumentError` before scheduling.
+Set timer intervals under `extensions.agentic.integration`. Each actor retains its validated interval until restart, including after a settings reload. The host reads each interval when it starts the actor. Use a positive finite number of seconds. Fractional seconds are supported. Invalid values raise `ArgumentError` before scheduling.
 
 | Key | Seconds |
 | --- | ---: |

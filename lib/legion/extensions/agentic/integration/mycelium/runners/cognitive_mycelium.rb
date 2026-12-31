@@ -79,7 +79,7 @@ module Legion
               end
 
               def default_engine
-                @default_engine ||= Helpers::MyceliumEngine.new
+                @default_engine ||= Legion::Extensions::Agentic::Integration::Mycelium::Helpers::MyceliumEngine.new
               end
             end
           end

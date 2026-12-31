@@ -10,6 +10,8 @@ module Legion
         module Map
           module Actor
             class Decay < Legion::Extensions::Actors::Every
+              use_runner false
+              check_subtask false
               def runner_class
                 Legion::Extensions::Agentic::Integration::Map::Runners::CognitiveMap
               end
@@ -29,22 +31,6 @@ module Legion
                 @interval_seconds = interval
                 log.debug { "map selected update_cognitive_map interval_seconds=#{interval}" }
                 interval
-              end
-
-              def run_now?
-                false
-              end
-
-              def use_runner?
-                false
-              end
-
-              def check_subtask?
-                false
-              end
-
-              def generate_task?
-                false
               end
             end
           end

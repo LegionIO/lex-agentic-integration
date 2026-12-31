@@ -80,7 +80,7 @@ module Legion
               end
 
               def default_engine
-                @default_engine ||= Helpers::MosaicEngine.new
+                @default_engine ||= Legion::Extensions::Agentic::Integration::Mosaic::Helpers::MosaicEngine.new
               end
             end
           end

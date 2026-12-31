@@ -19,8 +19,8 @@ module Legion
                 eng = engine || @default_engine
                 quale = eng.create_quale(content: content, modality: modality, quality: quality,
                                          texture: texture,
-                                         vividness: vividness || Helpers::Constants::DEFAULT_VIVIDNESS,
-                                         valence: valence || Helpers::Constants::DEFAULT_VALENCE)
+                                         vividness: vividness || Legion::Extensions::Agentic::Integration::Qualia::Helpers::Constants::DEFAULT_VIVIDNESS,
+                                         valence: valence || Legion::Extensions::Agentic::Integration::Qualia::Helpers::Constants::DEFAULT_VALENCE)
                 elapsed = (::Process.clock_gettime(::Process::CLOCK_MONOTONIC, :float_millisecond) - started).round(3)
                 log.info("create_quale modality=#{quale.modality} vividness=#{quale.vividness} duration_ms=#{elapsed}")
                 { success: true, quale: quale.to_h }
@@ -29,7 +29,7 @@ module Legion
               def intensify_quale(quale_id:, amount: nil, engine: nil, **)
                 eng = engine || @default_engine
                 quale = eng.intensify(quale_id: quale_id,
-                                      amount:   amount || Helpers::Constants::VIVIDNESS_BOOST)
+                                      amount:   amount || Legion::Extensions::Agentic::Integration::Qualia::Helpers::Constants::VIVIDNESS_BOOST)
                 log.debug { "intensify_quale id=#{quale_id} vividness=#{quale&.vividness}" }
                 return { success: false, error: 'quale not found' } unless quale
 
@@ -62,7 +62,9 @@ module Legion
               def phenomenal_richness(engine: nil, **)
                 eng = engine || @default_engine
                 richness = eng.phenomenal_richness
-                label = Helpers::Constants.label_for(Helpers::Constants::RICHNESS_LABELS, richness)
+                label = Legion::Extensions::Agentic::Integration::Qualia::Helpers::Constants.label_for(
+                  Legion::Extensions::Agentic::Integration::Qualia::Helpers::Constants::RICHNESS_LABELS, richness
+                )
                 log.debug { "phenomenal_richness value=#{richness} label=#{label}" }
                 { success: true, richness: richness, label: label }
               end

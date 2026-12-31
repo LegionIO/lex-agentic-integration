@@ -10,7 +10,7 @@ module Legion
               include Legion::Extensions::Helpers::Lex
 
               def store
-                @store ||= Helpers::PatternStore.new
+                @store ||= Legion::Extensions::Agentic::Integration::Gestalt::Helpers::PatternStore.new
               end
 
               def learn_pattern(name:, elements:, domain: :general, **)

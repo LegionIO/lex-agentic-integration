@@ -85,7 +85,7 @@ module Legion
 
               def disrupt(representation_id:, amount: nil, engine: nil, **)
                 eng = engine || default_engine
-                amt = amount || Helpers::Constants::CONFLICT_PENALTY
+                amt = amount || Legion::Extensions::Agentic::Integration::Integration::Helpers::Constants::CONFLICT_PENALTY
                 rep = eng.disrupt(representation_id: representation_id, amount: amt)
                 log.debug { "disrupt representation=#{representation_id} strength=#{rep&.binding_strength}" }
                 return { success: false, error: 'representation not found' } unless rep
@@ -135,7 +135,7 @@ module Legion
               private
 
               def default_engine
-                @default_engine ||= Helpers::IntegrationEngine.new
+                @default_engine ||= Legion::Extensions::Agentic::Integration::Integration::Helpers::IntegrationEngine.new
               end
             end
           end

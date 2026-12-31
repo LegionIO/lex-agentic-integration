@@ -38,6 +38,9 @@ module Legion
       class Every
         include Legion::Extensions::Helpers::Lex
 
+        def run_now? = false
+        def generate_task? = false
+
         def self.use_runner(enabled)
           define_method(:use_runner?) { enabled }
         end

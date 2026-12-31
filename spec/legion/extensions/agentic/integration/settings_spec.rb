@@ -12,8 +12,10 @@ RSpec.describe Legion::Extensions::Agentic::Integration do
       expect(walker.time).to eq(61.5)
       expect(decay.time).to eq(31)
     end
-    expect(walker.time).to eq(600)
-    expect(decay.time).to eq(120)
+    expect(walker.time).to eq(61.5)
+    expect(decay.time).to eq(31)
+    expect(walker.class.allocate.time).to eq(600)
+    expect(decay.class.allocate.time).to eq(120)
   end
 
   it 'rejects unusable timer intervals instead of starting a tight loop' do

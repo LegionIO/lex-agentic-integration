@@ -10,8 +10,8 @@ module Legion
               include Legion::Extensions::Helpers::Lex if Legion::Extensions.const_defined?(:Helpers, false) &&
                                                           Legion::Extensions::Helpers.const_defined?(:Lex, false)
 
-              def add_stream(stream_type:, content:, weight: Helpers::Constants::DEFAULT_WEIGHT,
-                             confidence: Helpers::Constants::DEFAULT_WEIGHT, engine: nil, **)
+              def add_stream(stream_type:, content:, weight: Legion::Extensions::Agentic::Integration::Synthesis::Helpers::Constants::DEFAULT_WEIGHT,
+                             confidence: Legion::Extensions::Agentic::Integration::Synthesis::Helpers::Constants::DEFAULT_WEIGHT, engine: nil, **)
                 target = engine || synthesis_engine
                 result = target.add_stream(stream_type: stream_type, content: content,
                                            weight: weight, confidence: confidence)
@@ -83,7 +83,7 @@ module Legion
               private
 
               def synthesis_engine
-                @synthesis_engine ||= Helpers::SynthesisEngine.new
+                @synthesis_engine ||= Legion::Extensions::Agentic::Integration::Synthesis::Helpers::SynthesisEngine.new
               end
             end
           end

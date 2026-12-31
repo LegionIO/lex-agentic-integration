@@ -90,6 +90,10 @@ RSpec.describe Legion::Extensions::Agentic::Integration::Helpers::AnswerContext 
     end
 
     it 'replays the registered limits after partial file overrides change on reload' do
+      # Reload this fixture without importing operator project or DNS configuration.
+      allow(Legion::Settings::ProjectEnv).to receive(:find_project_env_file).and_return(nil)
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with('LEGION_DNS_BOOTSTRAP').and_return('false')
       original = Legion::Settings.get
       Tempfile.create('integration-settings') do |file|
         loader = Legion::Settings::Loader.new
